@@ -41,14 +41,22 @@ order:
 
 ```bash
 gh auth refresh -s project                                  # once, if the token lacks project
+node tools/setup.mjs                                        # hooks → labels → project --sync → branches
+node tools/setup.mjs --check                                # report only; exit 2 when anything is pending
+```
+
+Or the same scripts one by one:
+
+```bash
 node tools/setup-hooks.mjs                                  # the git hooks
 node tools/apply-labels.mjs                                 # the taxonomy: type, status, priority, impact
 node tools/setup-project.mjs --sync                         # the Project, its two fields, and the open issues
 node tools/setup-branches.mjs                               # the integration branch and its protection
 ```
 
-Four scripts, each idempotent, each safe to re-run after editing its table. In
-that order, because the Project mirrors labels that have to exist first.
+Four scripts (or one orchestrator), each idempotent, each safe to re-run after
+editing its table. In that order, because the Project mirrors labels that have
+to exist first.
 
 ## Autolink references
 

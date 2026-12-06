@@ -50,9 +50,8 @@ This package does not ship a work-tracking convention. When Gentle AI is install
 - `npm install` — install dependencies
 - `npm test` — run the tests
 - `node tools/check-docs.mjs` — check the documentation
-- `node tools/setup-hooks.mjs` — install the git hooks
-- `node tools/apply-labels.mjs` — apply the label taxonomy
-- `node tools/setup-project.mjs` — create the GitHub Project fields
+- `node tools/setup.mjs` — run the GitHub-layer setup (hooks → labels → project → branches)
+- `node tools/setup.mjs --check` — report pending GitHub-layer setup; exit 2 when anything is pending
 
 ## Definition of done
 

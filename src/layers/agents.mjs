@@ -13,9 +13,13 @@ function commandList(answers) {
   if (answers.testCommand) lines.push(`- \`${answers.testCommand}\` — run the tests`);
   if (answers.buildCommand) lines.push(`- \`${answers.buildCommand}\` — build`);
   if (answers.layers?.docs) lines.push('- `node tools/check-docs.mjs` — check the documentation');
-  if (answers.layers?.hooks) lines.push('- `node tools/setup-hooks.mjs` — install the git hooks');
-  if (answers.layers?.labels) lines.push('- `node tools/apply-labels.mjs` — apply the label taxonomy');
-  if (answers.layers?.project) lines.push('- `node tools/setup-project.mjs` — create the GitHub Project fields');
+  if (answers.layers?.project) {
+    lines.push('- `node tools/setup.mjs` — run the GitHub-layer setup (hooks → labels → project → branches)');
+    lines.push('- `node tools/setup.mjs --check` — report pending GitHub-layer setup; exit 2 when anything is pending');
+  } else {
+    if (answers.layers?.hooks) lines.push('- `node tools/setup-hooks.mjs` — install the git hooks');
+    if (answers.layers?.labels) lines.push('- `node tools/apply-labels.mjs` — apply the label taxonomy');
+  }
   return lines.length > 0 ? lines.join('\n') : '- No commands are configured yet.';
 }
 

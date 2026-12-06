@@ -10,10 +10,13 @@ function nextSteps(answers, dir, initGit) {
   const steps = [`cd ${basename(dir)}`];
   if (answers.layers?.docs) steps.push('node tools/check-docs.mjs');
   if (!initGit) steps.push('git init');
-  if (!initGit && answers.layers?.hooks) steps.push('node tools/setup-hooks.mjs');
-  if (answers.layers?.labels) steps.push('node tools/apply-labels.mjs');
-  if (answers.layers?.project) steps.push('node tools/setup-project.mjs');
-  if (answers.layers?.branches) steps.push('node tools/setup-branches.mjs');
+  if (answers.layers?.project) {
+    steps.push('node tools/setup.mjs');
+  } else {
+    if (!initGit && answers.layers?.hooks) steps.push('node tools/setup-hooks.mjs');
+    if (answers.layers?.labels) steps.push('node tools/apply-labels.mjs');
+    if (answers.layers?.branches) steps.push('node tools/setup-branches.mjs');
+  }
   if (answers.layers?.project && answers.autolinkPrefix && answers.autolinkUrl) steps.push('node tools/setup-autolinks.mjs');
   steps.push('git add -A && git commit -m "chore: initial commit"');
   return steps;

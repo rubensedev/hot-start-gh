@@ -6,6 +6,9 @@
  * label instead of failing, and deleting a label that is already gone counts
  * as success, so running this after editing the table below is the whole
  * maintenance procedure.
+ *
+ * `--check` reports without writing and exits 2 when a taxonomy label is
+ * missing or a built-in default label is still present.
  */
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -115,7 +118,7 @@ function gh(args) {
 // Returns either the parsed options or the exit code that ends the run, so the
 // caller decides when the process stops.
 function parseArgs(argv, out, err) {
-  const options = { repo: null, dryRun: false };
+  const options = { repo: null, dryRun: false, check: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--repo') {
@@ -125,8 +128,13 @@ function parseArgs(argv, out, err) {
       options.repo = arg.slice('--repo='.length);
     } else if (arg === '--dry-run') {
       options.dryRun = true;
+    } else if (arg === '--check') {
+      options.check = true;
     } else if (arg === '--help' || arg === '-h') {
-      out.write('Usage: node tools/apply-labels.mjs [--repo owner/name] [--dry-run]\n');
+      out.write(
+        'Usage: node tools/apply-labels.mjs [--repo owner/name] [--dry-run] [--check]\n' +
+          '  --check   report only; exit 2 when a taxonomy label is missing\n',
+      );
       return { code: 0 };
     } else {
       err.write(`unknown argument: ${arg}\n`);
@@ -140,10 +148,48 @@ function detailOf(result) {
   return (result.stderr || result.stdout || String(result.error || '')).trim();
 }
 
+function parseJson(text, fallback) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return fallback;
+  }
+}
+
 export function main({ argv = process.argv.slice(2), gh: ghBackend = gh, out = process.stdout, err = process.stderr } = {}) {
   const parsed = parseArgs(argv, out, err);
   if (parsed.code !== null) return parsed.code;
   const options = parsed.options;
+
+  if (options.check && options.dryRun) {
+    err.write('--check and --dry-run cannot be combined\n');
+    return 2;
+  }
+
+  if (options.check) {
+    const listArgs = ['label', 'list', '--json', 'name', '--limit', '1000'];
+    if (options.repo) listArgs.push('--repo', options.repo);
+    const listed = ghBackend(listArgs);
+    if (!listed.ok) {
+      err.write(`cannot list labels: ${detailOf(listed)}\n`);
+      return 1;
+    }
+    const present = new Set((parseJson(listed.stdout, []) || []).map((entry) => entry.name));
+    const pending = [];
+    for (const label of LABELS) {
+      if (!present.has(label.name)) pending.push(`label "${label.name}" is missing`);
+    }
+    for (const name of DEFAULT_LABELS) {
+      if (present.has(name)) pending.push(`built-in label "${name}" is still present`);
+    }
+    if (pending.length === 0) {
+      out.write('labels: up to date\n');
+      return 0;
+    }
+    for (const item of pending) out.write(`pending: ${item}\n`);
+    out.write(`\n${pending.length} change(s) pending. Re-run without --check to apply them.\n`);
+    return 2;
+  }
 
   const baseArgs = ['label', 'create'];
   if (options.repo) baseArgs.push('--repo', options.repo);
