@@ -17,7 +17,7 @@ Branch: `feat/29-linked-prs-7c7b` → `develop`. Delivery: single-pr. Runner: `n
 | T1 | S3 | inline | done | Dogfood Auto-add On, filter `is:issue is:open`; `--sync` added open issues; root cause was off + `label:bug` filter |
 | T2 | S1 | inline | done | `tools/link-pull-requests.mjs` + workflow via `addCloseIssueReferences` |
 | T3 | S2 | inline | done | Optional `type/<number>-<slug>` in CONTRIBUTING + branches |
-| T4 | S1,S3,S4 | inline | started | Docs rewrite; dual-ship; 164 tests pass; PR pending |
+| T4 | S1,S3,S4 | inline | done | Docs rewrite; dual-ship; 164 tests pass; PR https://github.com/rubensedev/hot-start-gh/pull/52 |
 
 ## Log
 
