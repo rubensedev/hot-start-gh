@@ -307,30 +307,22 @@ test('the labels layer marks every new issue as awaiting triage, and never appro
     /on:\r?\n {2}issues:\r?\n {4}types: \[opened, closed, reopened\]/,
     'it is triggered by open, close and reopen',
   );
-  assert.match(workflow, /\r?\n {2}push:\r?\n/, 'push is declared so GitHub does not record a zero-job failure');
   assert.match(workflow, /permissions:\r?\n {2}issues: write/, 'it may edit the issue it is marking');
   assert.match(workflow, /\$\{\{ secrets\.GITHUB_TOKEN \}\}/, 'the token expression survived rendering untouched');
   assert.match(workflow, /\$\{\{ github\.event\.issue\.number \}\}/, 'the issue expression survived rendering untouched');
   assert.match(workflow, /gh label create "status:needs-triage"/, 'the label is created when the repository lacks it');
-  assert.match(
-    workflow,
-    /github\.event_name == 'issues' && github\.event\.action == 'opened'/,
-    'intake runs only on issue open',
-  );
-  assert.match(
-    workflow,
-    /github\.event_name == 'issues' && github\.event\.action == 'closed'/,
-    'close sets status:done',
-  );
-  assert.match(
-    workflow,
-    /github\.event_name == 'issues' && github\.event\.action == 'reopened'/,
-    'reopen restores needs-triage',
-  );
-  assert.match(workflow, /if: github\.event_name == 'push'/, 'a no-op job absorbs push evaluation');
+  assert.match(workflow, /github\.event\.action == 'opened'/, 'intake runs only on open');
+  assert.match(workflow, /github\.event\.action == 'closed'/, 'close sets status:done');
+  assert.match(workflow, /github\.event\.action == 'reopened'/, 'reopen restores needs-triage');
   assert.match(workflow, /add-label "status:done"/, 'a closed issue receives status:done');
   assert.match(workflow, /gh label create "status:done"/, 'status:done is created when the repository lacks it');
-
+  // A plain YAML scalar cannot contain ": " — that broke parse since #48 and
+  // produced zero-job push failures. The create-label run must be folded/quoted.
+  assert.match(
+    workflow,
+    /run: >-\r?\n\s+gh label create "status:done".*Closed: finished or declined/,
+    'status:done description is in a folded scalar so YAML stays valid',
+  );
   const withoutLabels = buildPlan(resolveDefaults({ name: 'demo', layers: { labels: false } }), { baseVersion: '0.2.0' });
   assert.equal(withoutLabels.files.has('.github/workflows/triage.yml'), false, 'no taxonomy, no intake automation');
 });

@@ -14,11 +14,6 @@ name: triage
 on:
   issues:
     types: [opened, closed, reopened]
-  # GitHub also evaluates this file on push. With only `issues` in `on:`, that
-  # evaluation is recorded as a zero-job failure (run name = file path, no
-  # logs). Declaring push and absorbing it below turns those runs green without
-  # changing issue behaviour.
-  push:
 
 permissions:
   issues: write
@@ -26,7 +21,7 @@ permissions:
 jobs:
   needs-triage:
     name: mark the issue as awaiting triage
-    if: github.event_name == 'issues' && github.event.action == 'opened'
+    if: github.event.action == 'opened'
     runs-on: ubuntu-latest
     env:
       # GITHUB_TOKEN cannot read or write a Projects v2 board: that needs the
@@ -76,14 +71,15 @@ jobs:
 
   mark-done:
     name: set status:done when the issue closes
-    if: github.event_name == 'issues' && github.event.action == 'closed'
+    if: github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
       - name: ensure the label exists
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-        run: gh label create "status:done" --repo "$REPO" --color 6a737d --description "Closed: finished or declined" --force
+        run: >-
+          gh label create "status:done" --repo "$REPO" --color 6a737d --description "Closed: finished or declined" --force
 
       - name: replace every open status with status:done
         env:
@@ -103,7 +99,7 @@ jobs:
 
   restore-triage:
     name: restore status:needs-triage when the issue reopens
-    if: github.event_name == 'issues' && github.event.action == 'reopened'
+    if: github.event.action == 'reopened'
     runs-on: ubuntu-latest
     steps:
       - name: ensure the label exists
@@ -128,9 +124,3 @@ jobs:
             gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
           fi
 
-  absorb-push:
-    name: absorb push evaluation
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "triage is issue-only; this job prevents a zero-job failure on push"
