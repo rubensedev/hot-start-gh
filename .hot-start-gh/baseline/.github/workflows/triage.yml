@@ -78,7 +78,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-        run: gh label create "status:done" --repo "$REPO" --color 6a737d --description "Closed: finished or declined" --force
+        run: >-
+          gh label create "status:done" --repo "$REPO" --color 6a737d --description "Closed: finished or declined" --force
 
       - name: replace every open status with status:done
         env:
@@ -122,3 +123,4 @@ jobs:
           else
             gh issue edit "$NUMBER" --repo "$REPO" --add-label "status:needs-triage"
           fi
+
