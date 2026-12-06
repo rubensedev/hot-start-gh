@@ -1,0 +1,30 @@
+name: link-pull-requests
+
+# Closing keywords in a pull request body only create the Development-panel
+# link when the base is the repository default branch. This repository often
+# integrates on another branch, so the Project's "Linked pull requests" column
+# would stay empty. On open, edit and reopen this creates the same link with
+# addCloseIssueReferences, using the keywords already in the body.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  link:
+    name: link closing keywords to issues
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@v4
+
+      - name: link the pull request from its body
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node tools/link-pull-requests.mjs --pr "$NUMBER"
