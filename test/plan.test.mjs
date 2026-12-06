@@ -128,7 +128,6 @@ test('every question changes at least one generated file', () => {
     name: 'other-project',
     description: 'Another description',
     license: 'none',
-    language: 'es',
     defaultBranch: 'trunk',
     integrationBranch: 'integration',
     packageManager: 'none',
@@ -280,22 +279,16 @@ test('the project layer ships the ordered setup checklist, including the steps n
 });
 
 test('the setup checklist is registered in the router and reachable from the agent entry document', () => {
-  const questions = {
-    en: 'How do I finish the GitHub setup by hand, in order?',
-    es: '¿Cómo termino a mano la configuración de GitHub, en orden?',
-  };
+  const question = 'How do I finish the GitHub setup by hand, in order?';
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const router = generated.files.get('docs/index.md');
+  assert.ok(
+    router.includes(`| ${question} | [github-setup.md](knowledge/github-setup.md) |`),
+    'the router asks and links the setup checklist',
+  );
 
-  for (const language of ['en', 'es']) {
-    const generated = buildPlan(resolveDefaults({ name: 'demo', language }), { baseVersion: '0.2.0' });
-    const router = generated.files.get('docs/index.md');
-    assert.ok(
-      router.includes(`| ${questions[language]} | [github-setup.md](knowledge/github-setup.md) |`),
-      `the ${language} router asks and links ${questions[language]}`,
-    );
-
-    const agents = generated.files.get('AGENTS.md');
-    assert.match(agents, /\(docs\/knowledge\/github-setup\.md\)/, `the ${language} agent entry document links the checklist`);
-  }
+  const agents = generated.files.get('AGENTS.md');
+  assert.match(agents, /\(docs\/knowledge\/github-setup\.md\)/, 'the agent entry document links the checklist');
 });
 
 test('the labels layer marks every new issue as awaiting triage, and never approves one', () => {
@@ -342,15 +335,13 @@ test('the labels layer ships an approval tool that cannot run without the order 
 });
 
 test('the agents layer does not ship a parallel work-tracking convention', () => {
-  for (const language of ['en', 'es']) {
-    const generated = buildPlan(resolveDefaults({ name: 'demo', language }), { baseVersion: '0.2.0' });
-    assert.equal(generated.files.has('tasks/README.md'), false, `${language}: no tasks/README.md`);
-    assert.equal(generated.files.has('tasks/_template.md'), false, `${language}: no tasks/_template.md`);
-    const agents = generated.files.get('AGENTS.md');
-    assert.match(agents, /Gentle AI/, `${language}: defers to Gentle AI`);
-    assert.match(agents, /ODD/, `${language}: names ODD`);
-    assert.equal(/tasks\/README\.md/.test(agents), false, `${language}: does not point at tasks/README.md`);
-  }
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  assert.equal(generated.files.has('tasks/README.md'), false, 'no tasks/README.md');
+  assert.equal(generated.files.has('tasks/_template.md'), false, 'no tasks/_template.md');
+  const agents = generated.files.get('AGENTS.md');
+  assert.match(agents, /Gentle AI/, 'defers to Gentle AI');
+  assert.match(agents, /ODD/, 'names ODD');
+  assert.equal(/tasks\/README\.md/.test(agents), false, 'does not point at tasks/README.md');
 });
 
 test('the pull request template carries type as a label, not body checkboxes', () => {

@@ -100,17 +100,18 @@ test('every generated helper script parses', async () => {
   });
 });
 
-test('a Spanish scaffold ships the Spanish corpus and the same paths', async () => {
+test('a scaffold always ships the English documentation corpus', async () => {
   await withTempDir(async (dir) => {
     const target = join(dir, 'app');
     await runNew({
       args: [target],
-      flags: { yes: true, name: 'demo-project', language: 'es' },
+      flags: { yes: true, name: 'demo-project' },
       baseVersion: VERSION,
       out: silent,
     });
     const router = await readText(target, 'docs/index.md');
-    assert.match(router, /Enrutador de conocimiento/);
+    assert.match(router, /Knowledge router/);
+    assert.equal(/Enrutador de conocimiento/.test(router), false, 'Spanish corpus must not ship');
     const check = node(['tools/check-docs.mjs'], target);
     assert.equal(check.status, 0, check.stdout);
   });
@@ -170,7 +171,7 @@ test('configure --force replaces a file and takes ownership of it', async () => 
 test('a guided scaffold uses the answers typed in, not the defaults', async () => {
   await withTempDir(async (dir) => {
     const { createAsker } = await import('../src/prompt.mjs');
-    const typed = ['demo', 'A demo', 'none', 'es'];
+    const typed = ['demo', 'A demo', 'none'];
     const ask = createAsker(() => (typed.length > 0 ? typed.shift() : ''));
 
     const target = join(dir, 'app');
@@ -179,8 +180,8 @@ test('a guided scaffold uses the answers typed in, not the defaults', async () =
     assert.equal(result.answers.name, 'demo');
     assert.equal(result.answers.description, 'A demo');
     assert.equal(result.answers.license, 'none');
-    assert.equal(result.answers.language, 'es', 'the typed language must reach the generated project');
-    assert.match(await readText(target, 'docs/index.md'), /Enrutador de conocimiento/, 'the generated corpus is in Spanish');
+    assert.equal(result.answers.language, undefined, 'documentation language is not a question');
+    assert.match(await readText(target, 'docs/index.md'), /Knowledge router/, 'the generated corpus is English');
   });
 });
 

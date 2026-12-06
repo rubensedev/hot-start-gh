@@ -29,8 +29,12 @@ test('a --no- prefix turns a flag off', () => {
 });
 
 test('collects repeated --field pairs', () => {
-  const parsed = parseArgs(['upgrade', '--field', 'name=demo', '--field', 'language=es']);
-  assert.deepEqual(parsed.fields, { name: 'demo', language: 'es' });
+  const parsed = parseArgs(['upgrade', '--field', 'name=demo', '--field', 'license=none']);
+  assert.deepEqual(parsed.fields, { name: 'demo', license: 'none' });
+});
+
+test('rejects the retired documentation-language flag', () => {
+  assert.throws(() => parseArgs(['new', '--language', 'es']), /unknown option --language/);
 });
 
 test('keeps an = inside a field value', () => {

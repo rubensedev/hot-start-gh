@@ -25,7 +25,7 @@ Usage
 
 Answers
   --name <value>                --description <value>
-  --license <MIT|none>          --language <en|es>
+  --license <MIT|none>
   --default-branch <value>      --integration-branch <value>
   --package-manager <npm|pnpm|yarn|none>
   --test-command <value>        --lint-command <value>
