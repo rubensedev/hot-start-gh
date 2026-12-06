@@ -33,6 +33,7 @@ export function build({ answers, add }) {
     'tools/setup-autolinks.mjs',
     render(template('tools/setup-autolinks.mjs'), vars, { file: 'tools/setup-autolinks.mjs' }),
   );
+  add('project', 'tools/setup.mjs', template('tools/setup.mjs'));
   add(
     'project',
     'docs/knowledge/github-project.md',

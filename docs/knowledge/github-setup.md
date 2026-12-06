@@ -1,9 +1,21 @@
 # GitHub setup
 
-The repository relies on four scripts and two browser steps. Run them in the
+The repository relies on four scripts and two browser steps. Prefer the single
+orchestrator when the scripts are present together; otherwise run them in the
 order below, once per repository, from a clone with `gh` authenticated. Every
 script is idempotent: running it again reports what already holds and changes
 nothing, so a half-finished setup is resumed by starting again at step 1.
+
+## One command
+
+```bash
+node tools/setup.mjs           # hooks → labels → project --sync → branches
+node tools/setup.mjs --check   # report only; exit 2 when anything is pending
+```
+
+`setup.mjs` runs the scripts that exist next to it, in that order, and prints a
+single summary. Browser-only steps below are still a human handoff: the
+orchestrator cannot click them.
 
 ## Checklist
 
@@ -65,9 +77,17 @@ mutation creates or enables one, so a script here could only pretend to.
 2. Enable **Auto-add to project** and set its filter to `is:issue is:open`, so
    every open issue lands on the board and nothing else does.
 
+   Replace GitHub's starter filter if it is still there. A fresh board often
+   ships with `is:issue,pr is:open label:bug`. That matches neither this
+   taxonomy (`type:bug`, not `bug`) nor "every open issue", so the workflow
+   looks enabled while the board stays empty. The filter must be exactly
+   `is:issue is:open`.
+
 `node tools/setup-project.mjs` reads the project's workflows and reports whether
 auto-add is enabled. It reports `auto-add: "Auto-add to project" is enabled`
-when it is, and the URL and filter above when it is not.
+when it is, and the URL and filter above when it is not. The API does not expose
+the filter text, so a wrong filter is verified by opening the URL or by watching
+whether a newly filed issue appears on the board.
 
 ### When the agent cannot click
 
@@ -133,14 +153,16 @@ admin on the repository.
 ## Checking the result
 
 ```bash
+node tools/setup.mjs --check           # exits 2 when any scripted step is pending
+node tools/setup-hooks.mjs --check     # exits 2 when core.hooksPath is wrong
+node tools/apply-labels.mjs --check    # exits 2 when a taxonomy label is missing
 node tools/setup-project.mjs --check   # exits 2 when a field or a board item is missing
 node tools/setup-branches.mjs --check  # exits 2 when a branch or a protection is missing
 ```
 
-`--check` reports the project, its fields and the board items, and says nothing
-about a project workflow that is disabled: step 4 is verified by opening the URL
-above, or by watching whether a newly filed issue appears on the board on its
-own.
+`--check` reports the scripted GitHub-layer state. It says nothing about a
+project workflow that is disabled: step 4 is verified by opening the URL above,
+or by watching whether a newly filed issue appears on the board on its own.
 
 The board's fields, what they mean and how they relate to labels are documented
 in [github-project.md](github-project.md).

@@ -241,6 +241,38 @@ test('--init-git leaves no git or hook step in the next list', async () => {
       false,
       `the hooks are already installed: ${steps.join(' | ')}`,
     );
+    assert.equal(
+      steps.includes('node tools/setup.mjs'),
+      true,
+      `the GitHub-layer orchestrator remains: ${steps.join(' | ')}`,
+    );
+  });
+});
+
+test('the next list prefers setup.mjs when the project layer is on', async () => {
+  await withTempDir(async (dir) => {
+    const withProject = recorder();
+    await runNew({
+      args: [join(dir, 'with-project')],
+      flags: { yes: true, name: 'demo-project' },
+      baseVersion: VERSION,
+      out: withProject,
+    });
+    const withSteps = nextSection(withProject.lines);
+    assert.equal(withSteps.includes('node tools/setup.mjs'), true, `expected orchestrator: ${withSteps.join(' | ')}`);
+    assert.equal(withSteps.includes('node tools/apply-labels.mjs'), false, 'individual label step is folded into setup.mjs');
+    assert.equal(withSteps.includes('node tools/setup-project.mjs'), false, 'individual project step is folded into setup.mjs');
+
+    const withoutProject = recorder();
+    await runNew({
+      args: [join(dir, 'without-project')],
+      flags: { yes: true, name: 'demo-project', 'layer-project': false },
+      baseVersion: VERSION,
+      out: withoutProject,
+    });
+    const withoutSteps = nextSection(withoutProject.lines);
+    assert.equal(withoutSteps.includes('node tools/setup.mjs'), false, 'no project layer, no orchestrator');
+    assert.equal(withoutSteps.includes('node tools/apply-labels.mjs'), true, 'labels stay listed without the orchestrator');
   });
 });
 

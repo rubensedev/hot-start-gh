@@ -229,12 +229,15 @@ test('the project layer ships the ordered setup checklist, including the steps n
 
   // A step that runs before the thing it depends on is a step that fails, so the
   // document is checked as an order, not as a bag of commands.
+  assert.ok(doc.includes('tools/setup.mjs'), 'the checklist names the orchestrator');
+  assert.ok(doc.includes('tools/setup.mjs --check'), 'the checklist names the aggregated --check');
   const scripts = ['tools/setup-hooks.mjs', 'tools/apply-labels.mjs', 'tools/setup-project.mjs --sync', 'tools/setup-branches.mjs'];
   for (const script of scripts) {
     assert.ok(doc.includes(script), `the checklist names \`${script}\``);
   }
   const positions = scripts.map((script) => doc.indexOf(script));
   assert.deepEqual(positions, [...positions].sort((left, right) => left - right), 'the scripts appear in dependency order');
+  assert.equal(generated.files.has('tools/setup.mjs'), true, 'the project layer ships the orchestrator');
 
   // The auto-add workflow is browser-only: the checklist has to say where, with
   // which filter, and that it is the human who clicks.

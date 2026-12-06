@@ -318,12 +318,126 @@ test('setup-project --check exits 0 when the board and its fields exist', async 
   });
 });
 
+test('setup --check aggregates pending child steps and exits 2', async () => {
+  await withTool('tools/setup.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const calls = [];
+    const run = (scriptPath, args) => {
+      calls.push({ scriptPath: String(scriptPath).replace(/\\/g, '/'), args });
+      if (String(scriptPath).replace(/\\/g, '/').endsWith('setup-project.mjs')) {
+        return { status: 2, stdout: 'pending: field "Priority" is missing\n', stderr: '' };
+      }
+      return { status: 0, stdout: 'ok\n', stderr: '' };
+    };
+    const present = new Set(['setup-hooks.mjs', 'apply-labels.mjs', 'setup-project.mjs', 'setup-branches.mjs']);
+
+    const code = main({
+      argv: ['--check'],
+      out,
+      err,
+      run,
+      toolsDir: '/virtual/tools',
+      exists: (path) => present.has(String(path).replace(/\\/g, '/').split('/').pop()),
+    });
+
+    assert.equal(code, 2);
+    assert.match(out.text(), /setup summary:/);
+    assert.match(out.text(), /project: pending/);
+    assert.match(out.text(), /setup: pending work remains/);
+    assert.deepEqual(
+      calls.map((call) => call.args),
+      [['--check'], ['--check'], ['--check', '--sync'], ['--check']],
+    );
+    assert.equal(err.text(), '');
+  });
+});
+
+test('setup runs project with --sync and exits 0 when every step succeeds', async () => {
+  await withTool('tools/setup.mjs', (main) => {
+    const out = capture();
+    const calls = [];
+    const run = (scriptPath, args) => {
+      calls.push({ script: String(scriptPath).replace(/\\/g, '/').split('/').pop(), args });
+      return { status: 0, stdout: 'ok\n', stderr: '' };
+    };
+
+    const code = main({
+      argv: [],
+      out,
+      err: capture(),
+      run,
+      toolsDir: '/virtual/tools',
+      exists: () => true,
+    });
+
+    assert.equal(code, 0);
+    assert.match(out.text(), /setup: done/);
+    assert.deepEqual(
+      calls.map((call) => [call.script, ...call.args]),
+      [
+        ['setup-hooks.mjs'],
+        ['apply-labels.mjs'],
+        ['setup-project.mjs', '--sync'],
+        ['setup-branches.mjs'],
+      ],
+    );
+  });
+});
+
+test('apply-labels --check exits 2 when a taxonomy label is missing', async () => {
+  await withTool('tools/apply-labels.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = fakeGh((args) => {
+      if (args[0] === 'label' && args[1] === 'list') {
+        return ok([{ name: 'type:bug' }, { name: 'bug' }]);
+      }
+      return ok('');
+    });
+
+    const code = main({ argv: ['--check'], gh, out, err });
+
+    assert.equal(code, 2);
+    assert.match(out.text(), /pending: label "type:feature" is missing/);
+    assert.match(out.text(), /pending: built-in label "bug" is still present/);
+    assert.equal(err.text(), '');
+  });
+});
+
+test('setup-hooks --check exits 2 when hooksPath is wrong', async () => {
+  await withTool('tools/setup-hooks.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const git = (args) => {
+      if (args[0] === 'rev-parse') return { status: 0, stdout: 'true\n', stderr: '' };
+      if (args[0] === 'config' && args[1] === '--get') return { status: 1, stdout: '', stderr: '' };
+      return { status: 1, stdout: '', stderr: 'unexpected' };
+    };
+
+    const code = main({
+      argv: ['--check'],
+      out,
+      err,
+      git,
+      exists: () => true,
+      readdir: () => ['commit-msg'],
+      chmod: () => {},
+    });
+
+    assert.equal(code, 2);
+    assert.match(out.text(), /pending: core.hooksPath is not set to \.githooks/);
+    assert.equal(err.text(), '');
+  });
+});
+
 test('every generated tool keeps its help and rejects unknown arguments without exiting', async () => {
   const tools = [
     ['tools/apply-labels.mjs', 'Usage: node tools/apply-labels.mjs'],
     ['tools/approve-issue.mjs', 'Usage: node tools/approve-issue.mjs'],
     ['tools/setup-branches.mjs', 'Usage: node tools/setup-branches.mjs'],
     ['tools/setup-project.mjs', 'Usage: node tools/setup-project.mjs'],
+    ['tools/setup.mjs', 'Usage: node tools/setup.mjs'],
   ];
 
   for (const [relPath, usage] of tools) {
