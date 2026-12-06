@@ -13,59 +13,58 @@ const SIBLING_ROWS = [
   {
     layer: 'github',
     link: '../CONTRIBUTING.md',
-    question: { en: 'May I, or must I? (issues, branches, commits, pull requests)', es: '¿Puedo, o debo? (issues, ramas, commits, pull requests)' },
+    question: 'May I, or must I? (issues, branches, commits, pull requests)',
   },
   {
     layer: 'labels',
     link: 'knowledge/triage.md',
-    question: { en: 'How do I triage, and what does priority mean?', es: '¿Cómo se triage y qué significa la prioridad?' },
+    question: 'How do I triage, and what does priority mean?',
   },
   {
     layer: 'project',
     link: 'knowledge/github-project.md',
-    question: { en: 'How is the GitHub Project set up?', es: '¿Cómo está montado el GitHub Project?' },
+    question: 'How is the GitHub Project set up?',
   },
   {
     layer: 'project',
     link: 'knowledge/github-setup.md',
-    question: { en: 'How do I finish the GitHub setup by hand, in order?', es: '¿Cómo termino a mano la configuración de GitHub, en orden?' },
+    question: 'How do I finish the GitHub setup by hand, in order?',
   },
   {
     layer: 'branches',
     link: 'knowledge/branches.md',
-    question: { en: 'Which branches exist, and how are they protected?', es: '¿Qué ramas existen y cómo están protegidas?' },
+    question: 'Which branches exist, and how are they protected?',
   },
   {
     layer: 'release',
     link: 'knowledge/releases.md',
-    question: { en: 'How is a release cut?', es: '¿Cómo se corta un release?' },
+    question: 'How is a release cut?',
   },
   {
     layer: 'agents',
     link: '../AGENTS.md',
-    question: { en: 'Where does an agent start?', es: '¿Por dónde empieza un agente?' },
+    question: 'Where does an agent start?',
   },
 ];
 
 function rowsFor(answers) {
-  const language = answers.language === 'es' ? 'es' : 'en';
   const rows = [
     {
-      question: { en: 'What is this project?', es: '¿Qué es este proyecto?' },
+      question: 'What is this project?',
       link: '../README.md',
     },
     {
-      question: { en: 'How do I write or register a document?', es: '¿Cómo escribo o registro un documento?' },
+      question: 'How do I write or register a document?',
       link: 'knowledge/writing-docs.md',
     },
     {
-      question: { en: 'Why was decision X taken?', es: '¿Por qué se tomó la decisión X?' },
+      question: 'Why was decision X taken?',
       link: 'adr/0001-record-architecture-decisions.md',
     },
     ...SIBLING_ROWS.filter((row) => answers.layers?.[row.layer] === true),
   ];
 
-  return rows.map((row) => `| ${row.question[language]} | [${row.link.split('/').pop()}](${row.link}) |`).join('\n');
+  return rows.map((row) => `| ${row.question} | [${row.link.split('/').pop()}](${row.link}) |`).join('\n');
 }
 
 function workingOnThisProject(answers) {
@@ -84,7 +83,6 @@ function workingOnThisProject(answers) {
 }
 
 export function build({ answers, add }) {
-  const language = answers.language === 'es' ? 'es' : 'en';
   const vars = {
     ...answers,
     tableRows: rowsFor(answers),
@@ -97,16 +95,16 @@ export function build({ answers, add }) {
   add('docs', 'README.md', render(template('README.md'), vars, { file: 'README.md' }));
   add('docs', 'docs-check.config.json', template('docs-check.config.json'));
   add('docs', 'tools/check-docs.mjs', template('tools/check-docs.mjs'));
-  add('docs', 'docs/index.md', render(template(language, 'index.md'), vars, { file: 'docs/index.md' }));
+  add('docs', 'docs/index.md', render(template('index.md'), vars, { file: 'docs/index.md' }));
   add(
     'docs',
     'docs/knowledge/writing-docs.md',
-    render(template(language, 'knowledge/writing-docs.md'), vars, { file: 'docs/knowledge/writing-docs.md' }),
+    render(template('knowledge/writing-docs.md'), vars, { file: 'docs/knowledge/writing-docs.md' }),
   );
   add(
     'docs',
     'docs/adr/0001-record-architecture-decisions.md',
-    render(template(language, 'adr/0001-record-architecture-decisions.md'), vars, {
+    render(template('adr/0001-record-architecture-decisions.md'), vars, {
       file: 'docs/adr/0001-record-architecture-decisions.md',
     }),
   );

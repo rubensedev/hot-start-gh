@@ -141,14 +141,6 @@ export const QUESTIONS = [
     default: 'MIT',
   },
   {
-    id: 'language',
-    flag: 'language',
-    type: 'select',
-    prompt: 'Language of the documentation corpus',
-    choices: ['en', 'es'],
-    default: 'en',
-  },
-  {
     id: 'defaultBranch',
     flag: 'default-branch',
     type: 'text',

@@ -14,7 +14,7 @@ const scripted = (...answers) => {
 
 const text = { id: 'name', type: 'text', prompt: 'Project name' };
 const confirm = { id: 'layer:docs', type: 'confirm', prompt: 'Documentation system' };
-const select = { id: 'language', type: 'select', prompt: 'Language', choices: ['en', 'es'] };
+const select = { id: 'packageManager', type: 'select', prompt: 'Package manager', choices: ['npm', 'pnpm', 'yarn', 'none'] };
 
 test('enter accepts the default and a dash clears it', async () => {
   const { ask } = scripted('', '-');
@@ -31,15 +31,15 @@ test('a confirm reads yes and no, defaulting to yes', async () => {
 });
 
 test('a select only accepts one of its choices', async () => {
-  const { ask } = scripted('es');
-  assert.equal(await ask(select, 'en'), 'es');
-  const invalid = scripted('fr');
-  await assert.rejects(() => invalid.ask(select, 'en'), /"fr" is not one of en, es/);
+  const { ask } = scripted('pnpm');
+  assert.equal(await ask(select, 'npm'), 'pnpm');
+  const invalid = scripted('bun');
+  await assert.rejects(() => invalid.ask(select, 'npm'), /"bun" is not one of npm, pnpm, yarn, none/);
 });
 
 test('the prompt shows the default so the reader can accept it', () => {
   assert.match(label(text, 'demo'), /\[demo\]/);
   assert.match(label(confirm, true), /\[Y\/n\]/);
   assert.match(label(confirm, false), /\[y\/N\]/);
-  assert.match(label(select, 'en'), /\(en\/es\) \[en\]/);
+  assert.match(label(select, 'npm'), /\(npm\/pnpm\/yarn\/none\) \[npm\]/);
 });

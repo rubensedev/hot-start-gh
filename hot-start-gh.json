@@ -16,7 +16,6 @@
     },
     "description": "",
     "license": "MIT",
-    "language": "en",
     "defaultBranch": "main",
     "integrationBranch": "develop",
     "packageManager": "npm",

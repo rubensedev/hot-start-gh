@@ -20,11 +20,11 @@ function kindsByPath(actions) {
 
 test('re-running configure keeps the answers the project already recorded', async () => {
   await withTempDir(async (dir) => {
-    const target = await scaffold(dir, { language: 'es', 'layer-project': false });
+    const target = await scaffold(dir, { license: 'none', 'layer-project': false });
 
     const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
 
-    assert.equal(result.answers.language, 'es', 'configure must not reset the stored language to the default');
+    assert.equal(result.answers.license, 'none', 'configure must not reset the stored licence to the default');
     assert.equal(result.answers.layers.project, false, 'configure must not re-enable a layer the project disabled');
 
     const upgrade = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });

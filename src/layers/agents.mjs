@@ -24,9 +24,8 @@ function commandList(answers) {
 }
 
 export function build({ answers, add }) {
-  const language = answers.language === 'es' ? 'es' : 'en';
   const vars = { ...answers, commands: commandList(answers) };
 
-  add('agents', 'AGENTS.md', render(template(language, 'AGENTS.md'), vars, { file: 'AGENTS.md' }));
+  add('agents', 'AGENTS.md', render(template('AGENTS.md'), vars, { file: 'AGENTS.md' }));
   add('agents', 'skills/README.md', template('skills/README.md'));
 }

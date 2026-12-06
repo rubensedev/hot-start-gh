@@ -23,6 +23,15 @@ test('question ids are unique', () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('documentation language is English-only and is not a questionnaire answer', () => {
+  assert.equal(
+    QUESTIONS.some((question) => question.id === 'language' || question.flag === 'language'),
+    false,
+    'no language question or --language flag',
+  );
+  assert.equal(resolveDefaults({ name: 'demo' }).language, undefined);
+});
+
 test('flags are unique, so the CLI cannot be ambiguous', () => {
   const flags = QUESTIONS.map((question) => question.flag);
   assert.equal(new Set(flags).size, flags.length);
@@ -68,7 +77,7 @@ test('validation accepts the defaults it generated itself', () => {
 test('the questionnaire asks only what is still missing, and follows the answers', async () => {
   const asked = [];
   const answers = await askAnswers({
-    given: { name: 'demo', language: 'es' },
+    given: { name: 'demo', license: 'none' },
     ask: async (question, current) => {
       asked.push(question.id);
       if (question.id === 'layer:project') return false;
@@ -78,9 +87,10 @@ test('the questionnaire asks only what is still missing, and follows the answers
   });
 
   assert.equal(answers.name, 'demo');
-  assert.equal(answers.language, 'es');
+  assert.equal(answers.license, 'none');
   assert.equal(asked.includes('name'), false, 'a given answer is not asked again');
-  assert.equal(asked.includes('language'), false);
+  assert.equal(asked.includes('license'), false);
+  assert.equal(asked.includes('language'), false, 'documentation language is not asked');
   assert.equal(asked.includes('projectTitle'), false, 'the Project title disappears with its layer');
   assert.equal(answers.layers.project, false);
 });
