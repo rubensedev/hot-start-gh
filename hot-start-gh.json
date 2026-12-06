@@ -55,7 +55,7 @@
     "CONTRIBUTING.md": "b441418a44cfd298c8edf9788bdc03b4d38b5ad0636267c0a37fcc49f73f9473",
     "docs/knowledge/triage.md": "2f3a04dbc5ae903ad6343387bf40c3ec6c515ec0f5560d76ced0f7129f8793b0",
     "tools/apply-labels.mjs": "cfb9bc7279dbfaf9273cc682d7b20f5b8e6c52447b227ebf085b2e3b189e751e",
-    ".github/workflows/triage.yml": "b2b3cb5ad4c7518f99f33ce026cbc2fa17e2eb9186671b3dd0560f005d1460ff",
+    ".github/workflows/triage.yml": "8e55f046a051dd76d9cd850995bfd331203529ca72f723cdebc0f581bee76abc",
     "tools/approve-issue.mjs": "f6e7b3a206a4d37417ca98ab019fe68d318f74b4c44dd4d62916752bdb786658",
     "tools/setup-project.mjs": "b65fd38e42848af8ca79d26fd0ced5741a232ec574cf258d06a7790c6914677f",
     "tools/setup-autolinks.mjs": "61cc360589c2c406f0ba796ce6b08f3b5831a0c590413687e01448ee8288ffa0",
