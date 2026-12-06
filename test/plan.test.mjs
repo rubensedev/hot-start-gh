@@ -222,6 +222,24 @@ test('the project layer ships a triage script that can check and sync without wr
   assert.match(script, /'demo triage'/, 'the board is named after the project');
 });
 
+test('the project layer ships Linked pull requests compensation for non-default bases', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const tool = generated.files.get('tools/link-pull-requests.mjs');
+  const workflow = generated.files.get('.github/workflows/link-pull-requests.yml');
+  const doc = generated.files.get('docs/knowledge/github-project.md');
+  assert.ok(tool, 'the link tool is part of the layer');
+  assert.ok(workflow, 'the link workflow is part of the layer');
+  assert.match(tool, /addCloseIssueReferences/, 'the tool uses the GraphQL closing-reference mutation');
+  assert.match(workflow, /link-pull-requests\.mjs --pr/, 'the workflow runs the tool for the opened pull request');
+  assert.match(doc, /addCloseIssueReferences/, 'the document names the compensation');
+  assert.match(doc, /type\/<number>-<slug>/, 'optional branch naming with the issue number is offered');
+  assert.equal(/exposes no API/i.test(doc), false, 'the retired "no API" claim is gone');
+
+  const withoutProject = buildPlan(resolveDefaults({ name: 'demo', layers: { project: false } }), { baseVersion: '0.2.0' });
+  assert.equal(withoutProject.files.has('tools/link-pull-requests.mjs'), false, 'no project layer, no link tool');
+  assert.equal(withoutProject.files.has('.github/workflows/link-pull-requests.yml'), false, 'no project layer, no link workflow');
+});
+
 test('the project layer ships the ordered setup checklist, including the steps no script can run', () => {
   const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
   const doc = generated.files.get('docs/knowledge/github-setup.md');
@@ -245,6 +263,7 @@ test('the project layer ships the ordered setup checklist, including the steps n
   assert.match(doc, /https:\/\/github\.com\/users\/<owner>\/projects\/<number>\/workflows/, 'the user-owned URL pattern is given');
   assert.match(doc, /https:\/\/github\.com\/orgs\/<org>\/projects\/<number>\/workflows/, 'the organisation URL pattern is given');
   assert.match(doc, /is:issue is:open/, 'the auto-add filter is spelled out');
+  assert.match(doc, /label:bug/, 'the starter filter that silently empties the board is named');
   assert.match(doc, /never silently skipped/i, 'the handoff rule is explicit');
   assert.match(doc, /PROJECT_TOKEN/, 'the board step credential is named');
   assert.match(doc, /skips itself/i, 'the document says what happens without the credential');

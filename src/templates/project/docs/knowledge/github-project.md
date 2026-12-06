@@ -81,7 +81,8 @@ Three things do work, in this order:
 
 1. **Auto-add, enabled once by hand.** `node tools/setup-project.mjs` reads the
    project's workflows and, when auto-add is missing, prints the exact URL and
-   the filter to use (`is:issue is:open`). One click per board, forever.
+   the filter to use (`is:issue is:open`). One click per board, forever. Replace
+   GitHub's starter filter (`label:bug`) — it does not match this taxonomy.
 2. **The intake workflow, when a credential exists.**
    `.github/workflows/triage.yml` adds every new issue to the board, but the
    workflow token cannot read a Projects v2 board: that needs the `project`
@@ -95,26 +96,41 @@ Three things do work, in this order:
 **Item closed → `Status: Done`** is enabled by default on a new board; if a
 closed issue still shows another status, that is the toggle to check.
 
-## What the board cannot show you
+## Linked pull requests under an integration branch
 
 The **Linked pull requests** column comes from GitHub's own issue ↔ pull request
-link, and that link only exists for pull requests whose base is the repository's
-**default branch**. It is not about merging: an open pull request that names an
-issue and targets the default branch is already linked, and a merged one that
-targeted another branch never is.
+link. A closing keyword (`Closes #N`, `Fixes #N`, …) creates that link only when
+the pull request's base is the repository **default** branch. An open pull
+request that names an issue and targets the default is already linked; one that
+targets another branch is not, even after it merges.
 
-That makes the column a consequence of a convention, not of a setting:
-
-| Convention | Linked pull requests | Issues close themselves |
+| Convention | Keyword auto-link | Issues close on merge |
 | --- | --- | --- |
-| The **default branch is the integration branch** (`develop`) | Populated | Yes, with a closing keyword |
-| The **default branch is production** (`main`) and work integrates on `develop` | Empty | No: close the issue by hand, or let the release merge do it |
+| The **default branch is the integration branch** (`develop`) | Yes | Yes |
+| The **default branch is production** (`main`) and work integrates on `develop` | No | No: close by hand, or let the release merge do it |
 
 Both are legitimate. The first buys a board that explains itself; the second
-buys a production branch that never receives unplanned work. Pick one on
-purpose — `gh repo edit --default-branch <branch>` moves the landing branch, and
-the table above is the whole cost.
+buys a production branch that never receives unplanned work.
+`gh repo edit --default-branch <branch>` moves the landing branch.
 
-If you keep production as the default and want the column, link the pull request
-from the issue's Development panel. GitHub exposes no API for that link, so no
-script here can do it for you.
+When the default stays production, this package compensates without a hand click:
+
+1. **Workflow.** `.github/workflows/link-pull-requests.yml` runs on pull request
+   open, edit and reopen. It reads closing keywords from the body and calls the
+   GraphQL mutation `addCloseIssueReferences` — the same link the Development
+   panel would create by hand.
+2. **Command.** Catch up, or link one pull request, without waiting for the
+   workflow:
+
+   ```bash
+   node tools/link-pull-requests.mjs --pr 12
+   node tools/link-pull-requests.mjs --sync
+   node tools/link-pull-requests.mjs --sync --check
+   ```
+
+3. **Optional branch name.** Prefer `type/<number>-<slug>` (for example
+   `feat/29-linked-prs`) when you want GitHub's free branch auto-link as well.
+   The short form `type/short-description` remains valid.
+
+Closing an issue on merge still follows the default branch. The compensation
+fills the column; it does not change which merge closes the issue.

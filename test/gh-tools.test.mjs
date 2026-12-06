@@ -431,6 +431,57 @@ test('setup-hooks --check exits 2 when hooksPath is wrong', async () => {
   });
 });
 
+test('link-pull-requests links from closing keywords via addCloseIssueReferences', async () => {
+  await withTool('tools/link-pull-requests.mjs', async (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = fakeGh((args) => {
+      if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev' }, name: 'demo' });
+      if (args[0] === 'pr' && args[1] === 'view') {
+        return ok({ number: 9, body: 'Closes #4\nFixes #5', url: 'https://example/pr/9' });
+      }
+      const queryArg = args.find((arg) => String(arg).startsWith('query=')) ?? '';
+      if (args[0] === 'api' && args[1] === 'graphql' && String(queryArg).includes('pullRequest')) {
+        return ok({
+          data: {
+            repository: {
+              pullRequest: { id: 'PR_1', number: 9, closingIssuesReferences: { nodes: [{ number: 4 }] } },
+              i0: { id: 'I_4', number: 4 },
+              i1: { id: 'I_5', number: 5 },
+            },
+          },
+        });
+      }
+      if (args[0] === 'api' && args[1] === 'graphql') {
+        return ok({ data: { addCloseIssueReferences: { clientMutationId: null } } });
+      }
+      return ok('');
+    });
+
+    const code = main({ argv: ['--pr', '9'], gh, out, err });
+    assert.equal(code, 0);
+    assert.equal(err.text(), '');
+    assert.match(out.text(), /pr #9: linked to #5/);
+    assert.match(out.text(), /1 link\(s\) created/);
+    assert.ok(
+      gh.calls.some((call) => call.args.some((arg) => String(arg).includes('addCloseIssueReferences'))),
+      'the closing-reference mutation was sent',
+    );
+  });
+
+  const source = generatedTool('tools/link-pull-requests.mjs');
+  const dir = await mkdtemp(join(tmpdir(), 'hot-start-gh-link-parser-'));
+  try {
+    const file = join(dir, 'tool.mjs');
+    await writeFile(file, source, 'utf8');
+    const module = await import(pathToFileURL(file).href);
+    assert.deepEqual(module.closingIssueNumbers('Closes #12\nAlso fixes #12 and Resolves: #34'), [12, 34]);
+    assert.deepEqual(module.closingIssueNumbers('See #12 and talks about closing'), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('every generated tool keeps its help and rejects unknown arguments without exiting', async () => {
   const tools = [
     ['tools/apply-labels.mjs', 'Usage: node tools/apply-labels.mjs'],
@@ -438,6 +489,7 @@ test('every generated tool keeps its help and rejects unknown arguments without 
     ['tools/setup-branches.mjs', 'Usage: node tools/setup-branches.mjs'],
     ['tools/setup-project.mjs', 'Usage: node tools/setup-project.mjs'],
     ['tools/setup.mjs', 'Usage: node tools/setup.mjs'],
+    ['tools/link-pull-requests.mjs', 'Usage: node tools/link-pull-requests.mjs'],
   ];
 
   for (const [relPath, usage] of tools) {
