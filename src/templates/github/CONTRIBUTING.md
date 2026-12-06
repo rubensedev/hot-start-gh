@@ -6,8 +6,8 @@
 
 1. Open an issue using one of the forms. Blank issues are disabled on purpose.
 2. Wait until the issue carries `status:approved`.
-3. Work on a branch named `type/short-description`, cut from `{{integrationBranch}}` (or from the branch your work depends on).
-4. Open a pull request that links the approved issue and carries exactly one `type:*` label.
+3. Work on a branch named `type/short-description` or `type/<number>-<slug>`, cut from `{{integrationBranch}}` (or from the branch your work depends on). The form with the issue number is optional and gives GitHub a free branch auto-link.
+4. Open a pull request that links the approved issue (`Closes #N` in the body) and carries exactly one `type:*` label.
 
 ## Issue-first workflow
 
@@ -28,7 +28,7 @@ A pull request is rejected when its linked issue is not approved. That rule is w
 
 - `{{defaultBranch}}` is the production branch. It receives merges only from a release.
 - `{{integrationBranch}}` is where work integrates, and it is the base for new branches.
-- Branch names match `^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)\/[a-z0-9._-]+$`.
+- Branch names match `^(feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert)\/[a-z0-9._-]+$`. Prefer `feat/12-short-slug` when you want the issue number in the branch name.
 
 ## Commits
 
