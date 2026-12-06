@@ -53,17 +53,17 @@
     ".github/ISSUE_TEMPLATE/bug_report.yml": "b588ad0f5867543b52c8c7b20e27d82ffe4dc1c6b1d710da1429de92fd54f918",
     ".github/ISSUE_TEMPLATE/config.yml": "1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
     ".github/PULL_REQUEST_TEMPLATE.md": "47c2f3d5e1553b9fc1a9a32256801319e03ff4bf50974c687c1d8b0baa69a170",
-    "CONTRIBUTING.md": "37fcc4b5cdc24ae3863d20cb87cc9900e93c7a130544cdfcf0498dcb1bc557f6",
+    "CONTRIBUTING.md": "b441418a44cfd298c8edf9788bdc03b4d38b5ad0636267c0a37fcc49f73f9473",
     "docs/knowledge/triage.md": "2f3a04dbc5ae903ad6343387bf40c3ec6c515ec0f5560d76ced0f7129f8793b0",
     "tools/apply-labels.mjs": "53ce952616b70fe781f9d9176fe2775aeefff408f472c7f94fb31b0e5fa17903",
     ".github/workflows/triage.yml": "b2b3cb5ad4c7518f99f33ce026cbc2fa17e2eb9186671b3dd0560f005d1460ff",
     "tools/approve-issue.mjs": "f6e7b3a206a4d37417ca98ab019fe68d318f74b4c44dd4d62916752bdb786658",
     "tools/setup-project.mjs": "b65fd38e42848af8ca79d26fd0ced5741a232ec574cf258d06a7790c6914677f",
     "tools/setup-autolinks.mjs": "61cc360589c2c406f0ba796ce6b08f3b5831a0c590413687e01448ee8288ffa0",
-    "docs/knowledge/github-project.md": "de05ca368d6e1565ecb99057a8fd025957a578fcd60819ec9ab7db74b4673a59",
-    "docs/knowledge/github-setup.md": "e95dce23d59ce8b83523959a99c093bba2a7d4815471c20d5bda8415cfd0971e",
+    "docs/knowledge/github-project.md": "af1c8ac503ea9381d4c5ab2696e249487f47fa1b780d07928b5aff0241a1b82b",
+    "docs/knowledge/github-setup.md": "42c2cbb836e841b01946f214cf8ffc81e945bfc973c319b8bd1b16ab66306fa3",
     "tools/setup-branches.mjs": "79e1f9eecf0efb311b4c0a651a32a6525dd98c77fc06a639a39ca47ca0f50239",
-    "docs/knowledge/branches.md": "c466dc4ea52346a4dc2d973a172b9a646ac39cddfeebefb31a94307fce290e83",
+    "docs/knowledge/branches.md": "d9f4be63754da456d271402958b45f966f12509bf3d897c2331fa2ad31d28f5a",
     ".github/workflows/checks.yml": "f6d9c9f78c7584edd04637356b2e3afd0f2a7d1b7eb0ab5b4767be564deb544a",
     ".github/workflows/docs.yml": "09f31f21e14d695fe5a15c2cd09857ce93fe1244b7d28f82dbf1ea1440e9ff38",
     ".githooks/commit-msg": "cb0ca2537db2ed052ff68591d47a27fe421829ea89206caaff6eda244cee3b1c",
@@ -75,6 +75,8 @@
     "release-please-config.json": "8d62666a33b381dc3cef22171c482322ca7c02eaa057b907c83153d29887f571",
     ".release-please-manifest.json": "b9c66e0126774ab9fa34536f15972438356e7035724a2c0f0ca3b125967e6399",
     ".github/workflows/release.yml": "32cba89424bdaf27dd8e20b50d9d2bd27e131ffd965bddb09f3c00489a5fcfaa",
-    "docs/knowledge/releases.md": "1e33afca1c9650060627e570f9bed57c153be3c0b76a116a1442cb700e22609d"
+    "docs/knowledge/releases.md": "1e33afca1c9650060627e570f9bed57c153be3c0b76a116a1442cb700e22609d",
+    "tools/link-pull-requests.mjs": "13c4a4bf7de93efe4906b9ed000f54779b403e1f5b5486280e2e17e2f05449ca",
+    ".github/workflows/link-pull-requests.yml": "7f9c93d321d0d1ed62db12d601cf4e624c2406ab722d073f27c7e491c07885e2"
   }
 }

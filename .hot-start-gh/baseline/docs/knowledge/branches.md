@@ -14,9 +14,15 @@ only way in, and deleting or force-pushing either one is refused.
 
 ## Work branches
 
-Cut from `develop`, name them `type/short-description`, and let the
-pull request carry the review. Types match the commit convention: `feat`, `fix`,
-`docs`, `refactor`, `chore`.
+Cut from `develop`. Types match the commit convention: `feat`,
+`fix`, `docs`, `refactor`, `chore`.
+
+Two shapes are valid:
+
+| Shape | Example | When to use it |
+| --- | --- | --- |
+| `type/short-description` | `feat/guided-scaffold` | Default. Short and enough when the pull request body carries `Closes #N`. |
+| `type/<number>-<slug>` | `feat/29-linked-prs` | Optional. Puts the issue number in the branch so GitHub's free branch auto-link fires without waiting on the body. |
 
 ## Cleanup, and where it happens
 
@@ -24,11 +30,12 @@ Remote branches delete themselves: the repository setting
 `delete_branch_on_merge` removes the head branch as soon as its pull request
 merges. That is GitHub's job, and no script here is needed for it.
 
-One thing follows the **default** branch, not this model: a pull request links to
-its issue, and closes it, only when its base is the repository default. If
-production is the default and work integrates on an integration branch, the
-Project's *Linked pull requests* column stays empty and issues are closed by
-hand. [github-project.md](github-project.md) has the table and the trade-off.
+Closing keywords link a pull request to its issue only when the base is the
+repository **default** branch. When production stays the default and work
+integrates elsewhere, `.github/workflows/link-pull-requests.yml` and
+`node tools/link-pull-requests.mjs` create the same Development-panel link from
+`Closes #N` in the body. Issues still close on a default-branch merge (or by
+hand). [github-project.md](github-project.md) has the table and the commands.
 
 Local branches cannot be deleted from GitHub — it cannot reach your disk. The
 `post-merge` hook does that: after every merge or pull it fetches with `--prune`

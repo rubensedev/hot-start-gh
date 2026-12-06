@@ -65,9 +65,17 @@ mutation creates or enables one, so a script here could only pretend to.
 2. Enable **Auto-add to project** and set its filter to `is:issue is:open`, so
    every open issue lands on the board and nothing else does.
 
+   Replace GitHub's starter filter if it is still there. A fresh board often
+   ships with `is:issue,pr is:open label:bug`. That matches neither this
+   taxonomy (`type:bug`, not `bug`) nor "every open issue", so the workflow
+   looks enabled while the board stays empty. The filter must be exactly
+   `is:issue is:open`.
+
 `node tools/setup-project.mjs` reads the project's workflows and reports whether
 auto-add is enabled. It reports `auto-add: "Auto-add to project" is enabled`
-when it is, and the URL and filter above when it is not.
+when it is, and the URL and filter above when it is not. The API does not expose
+the filter text, so a wrong filter is verified by opening the URL or by watching
+whether a newly filed issue appears on the board.
 
 ### When the agent cannot click
 

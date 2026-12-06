@@ -33,6 +33,8 @@ export function build({ answers, add }) {
     'tools/setup-autolinks.mjs',
     render(template('tools/setup-autolinks.mjs'), vars, { file: 'tools/setup-autolinks.mjs' }),
   );
+  add('project', 'tools/link-pull-requests.mjs', template('tools/link-pull-requests.mjs'));
+  add('project', '.github/workflows/link-pull-requests.yml', template('.github/workflows/link-pull-requests.yml'));
   add(
     'project',
     'docs/knowledge/github-project.md',
