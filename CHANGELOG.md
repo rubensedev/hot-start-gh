@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.1](https://github.com/rubensedev/hot-start-gh/compare/v0.4.0...v0.4.1) (2026-12-07)
+
+
+### Fixes
+
+* **release:** pass --repo to gh in sync-integration ([4901558](https://github.com/rubensedev/hot-start-gh/commit/490155880bcfa99babcc189b951bb7d1865c56ec))
+* **release:** pass --repo to gh in sync-integration ([#68](https://github.com/rubensedev/hot-start-gh/issues/68)) ([4901558](https://github.com/rubensedev/hot-start-gh/commit/490155880bcfa99babcc189b951bb7d1865c56ec))
+* **release:** pass --repo to gh in sync-integration [no-issue] ([10b1436](https://github.com/rubensedev/hot-start-gh/commit/10b143617199b71a01b1d92364af88ac94cacbe9))
+
+
+### Chores
+
+* promote sync-integration --repo fix to main ([b419e23](https://github.com/rubensedev/hot-start-gh/commit/b419e239485dd65d7bfb0fcc917905eec0606fb7))
+* promote sync-integration --repo fix to main ([#69](https://github.com/rubensedev/hot-start-gh/issues/69)) ([b419e23](https://github.com/rubensedev/hot-start-gh/commit/b419e239485dd65d7bfb0fcc917905eec0606fb7))
+* sync main into develop after v0.4.0 ([a4fa013](https://github.com/rubensedev/hot-start-gh/commit/a4fa013104bdbcb09c4bc4f482f0f624595d452a))
+* sync main into develop after v0.4.0 ([#67](https://github.com/rubensedev/hot-start-gh/issues/67)) ([a4fa013](https://github.com/rubensedev/hot-start-gh/commit/a4fa013104bdbcb09c4bc4f482f0f624595d452a))
+
 ## [0.4.0](https://github.com/rubensedev/hot-start-gh/compare/v0.3.1...v0.4.0) (2026-12-07)
 
 
