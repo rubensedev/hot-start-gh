@@ -41,6 +41,11 @@ const SIBLING_ROWS = [
     question: 'How is a release cut?',
   },
   {
+    layer: 'release',
+    link: 'knowledge/releases.md',
+    question: 'How is the package published to npm?',
+  },
+  {
     layer: 'agents',
     link: '../AGENTS.md',
     question: 'Where does an agent start?',

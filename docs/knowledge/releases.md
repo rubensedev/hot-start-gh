@@ -26,6 +26,9 @@ The version is never edited by hand. It is the output of the release process.
    request of `main` into `develop`, so the integration branch carries the
    bumped version and changelog before the next cut. Merge it when checks are
    green. If both branch names are the same, this step does not run.
+6. Creating the GitHub Release also starts `.github/workflows/publish.yml`, which
+   publishes the package to npm with Trusted Publisher (OIDC). No
+   `NODE_AUTH_TOKEN` is used.
 
 Tags are always `vX.Y.Z`. The release config sets `include-component-in-tag` to
 `false` so release-please does not invent a second form such as
@@ -65,6 +68,30 @@ afterwards.
 `develop`. After a release, sync production back into integration (step 5) so the
 next work does not sit on a stale version.
 
+## Publishing to npm
+
+Node packages ship `.github/workflows/publish.yml`. It runs on
+`release: published` (the GitHub Release that release-please just created), uses
+the GitHub Environment `npm`, and publishes with OIDC — never a long-lived npm
+token.
+
+One-time setup on npmjs.com → package → **Trusted Publisher**:
+
+| Field | Value |
+| --- | --- |
+| Provider | GitHub Actions |
+| Repository | this GitHub repository |
+| Workflow filename | `publish.yml` |
+| Environment | `npm` |
+
+Create the matching Environment in the repository (Settings → Environments →
+`npm`). npm may keep a new Trusted Publisher pending for a short validation
+window before the first OIDC publish succeeds.
+
+```bash
+npm view <package-name> version
+```
+
 ## Verifying a release
 
 ```bash
@@ -88,3 +115,5 @@ gh pr list --base develop --head main --state open
 - A release that skips the checks: the tag must point at a commit where the checks were green.
 - Leaving `develop` behind `main` after a release: the next cut would start from
   a version the world no longer sees as current.
+- An npm publish that still carries `NODE_AUTH_TOKEN`: Trusted Publisher is the
+  path; a leftover token defeats it.
