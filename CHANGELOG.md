@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.0](https://github.com/rubensedev/hot-start-gh/compare/v0.3.1...v0.4.0) (2026-12-07)
+
+
+### Features
+
+* **release:** sync production into integration after release ([309e89e](https://github.com/rubensedev/hot-start-gh/commit/309e89ef004a24e530b75f1717320c327b606e02))
+* **release:** sync production into integration after release ([#64](https://github.com/rubensedev/hot-start-gh/issues/64)) ([309e89e](https://github.com/rubensedev/hot-start-gh/commit/309e89ef004a24e530b75f1717320c327b606e02))
+* **release:** sync production into integration after release [no-issue] ([e59e84f](https://github.com/rubensedev/hot-start-gh/commit/e59e84f36836c970a7e3d75347e6d3df572a6a91))
+
+
+### Chores
+
+* cut release from develop (post-release sync) ([8a95dc4](https://github.com/rubensedev/hot-start-gh/commit/8a95dc42a706245040fc8d7d1e120136a97709b7))
+* cut release from develop (post-release sync) ([#65](https://github.com/rubensedev/hot-start-gh/issues/65)) ([8a95dc4](https://github.com/rubensedev/hot-start-gh/commit/8a95dc42a706245040fc8d7d1e120136a97709b7))
+* sync main into develop after 0.3.1 ([4a6b5f1](https://github.com/rubensedev/hot-start-gh/commit/4a6b5f1da75cf857c641ddfe2b764940278ef528))
+* sync main into develop after 0.3.1 ([#63](https://github.com/rubensedev/hot-start-gh/issues/63)) ([4a6b5f1](https://github.com/rubensedev/hot-start-gh/commit/4a6b5f1da75cf857c641ddfe2b764940278ef528))
+* sync main into develop after 0.3.1 [no-issue] ([10bd040](https://github.com/rubensedev/hot-start-gh/commit/10bd040ddbb864a0cee72e054bb9d50dfb882f6f))
+
 ## [0.3.1](https://github.com/rubensedev/hot-start-gh/compare/v0.3.0...v0.3.1) (2026-12-07)
 
 
