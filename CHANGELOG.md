@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.1](https://github.com/rubensedev/hot-start-gh/compare/v0.3.0...v0.3.1) (2026-12-07)
+
+
+### Fixes
+
+* **release:** keep tags as vX.Y.Z and document release-please ([#1](https://github.com/rubensedev/hot-start-gh/issues/1)) ([30be973](https://github.com/rubensedev/hot-start-gh/commit/30be9734be05c7f3f69b809a3d4730865f54b4ee))
+* **release:** keep tags as vX.Y.Z and document release-please ([#1](https://github.com/rubensedev/hot-start-gh/issues/1)) ([46eee10](https://github.com/rubensedev/hot-start-gh/commit/46eee10d8b7ce71ca11e994db50dd6bc014b6c7d))
+
+
+### Chores
+
+* **release:** promote v-tag fix to main ([#1](https://github.com/rubensedev/hot-start-gh/issues/1)) ([e9ff8bd](https://github.com/rubensedev/hot-start-gh/commit/e9ff8bd520e0024ef4f0357c8bc6377e879fd5aa))
+
 ## [0.3.0](https://github.com/rubensedev/hot-start-gh/compare/hot-start-gh-v0.2.0...hot-start-gh-v0.3.0) (2026-12-06)
 
 
