@@ -71,10 +71,10 @@
     ".githooks/post-merge": "da303e377253412a01ea7ce3ac3a08009abfbd51d8fada8aadf9c094e004cc9b",
     "tools/validate-commit-msg.mjs": "d5d21e96ca767cfb87f2895460fd83fe50b35b14e7f620bd2f444357041dec47",
     "tools/setup-hooks.mjs": "c49208d7640738e57269691342d03b454ac6b81af20f7e169f24e537900af681",
-    "release-please-config.json": "8d62666a33b381dc3cef22171c482322ca7c02eaa057b907c83153d29887f571",
+    "release-please-config.json": "876ba81ed14b0a548a2e3564009e9fffedccb3d4e304b0be68e762ab0a43ec13",
     ".release-please-manifest.json": "8d4345027875e882e486777538e2f463d77e81842d36a04776d756e69e25939a",
     ".github/workflows/release.yml": "32cba89424bdaf27dd8e20b50d9d2bd27e131ffd965bddb09f3c00489a5fcfaa",
-    "docs/knowledge/releases.md": "1e33afca1c9650060627e570f9bed57c153be3c0b76a116a1442cb700e22609d",
+    "docs/knowledge/releases.md": "79c693b983107c0e9c13149d3ddaae95ac909d5e925aa697a5bc05867766af93",
     "tools/link-pull-requests.mjs": "13c4a4bf7de93efe4906b9ed000f54779b403e1f5b5486280e2e17e2f05449ca",
     ".github/workflows/link-pull-requests.yml": "7f9c93d321d0d1ed62db12d601cf4e624c2406ab722d073f27c7e491c07885e2",
     "tools/setup.mjs": "8a2184155225181a7f03dce65f72d180aca7c128d543fc66bcbcff0f4320736e"

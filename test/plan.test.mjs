@@ -389,6 +389,16 @@ test('the release workflow pins the branch it releases, instead of following the
   assert.match(doc, /target-branch/, 'the documentation explains why it is pinned');
 });
 
+test('release-please tags stay vX.Y.Z without a component prefix', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const config = generated.files.get('release-please-config.json');
+  assert.match(config, /"include-component-in-tag": false/, 'tags must not become demo-vX.Y.Z');
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /include-component-in-tag/, 'the doc names the setting that keeps tags as vX.Y.Z');
+  assert.match(doc, /autorelease: pending/, 'and warns against hand-rolled release PRs without that label');
+});
+
 test('apply-labels builds the taxonomy from the configured levels and removes the GitHub defaults', async () => {
   const main = await generatedMain('tools/apply-labels.mjs', {
     priorityLevels: 'urgent,normal,low',
