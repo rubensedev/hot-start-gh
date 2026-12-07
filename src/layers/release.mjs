@@ -26,4 +26,9 @@ export function build({ answers, add }) {
     render(template('.github/workflows/release.yml'), vars, { file: '.github/workflows/release.yml' }),
   );
   add('release', 'docs/knowledge/releases.md', render(template('docs/knowledge/releases.md'), vars, { file: 'docs/knowledge/releases.md' }));
+
+  // npm Trusted Publisher only applies when the project is a Node package.
+  if (vars.releaseType === 'node') {
+    add('release', '.github/workflows/publish.yml', template('.github/workflows/publish.yml'));
+  }
 }
