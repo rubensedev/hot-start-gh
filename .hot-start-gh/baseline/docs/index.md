@@ -15,6 +15,7 @@ Read this before searching anything else. Every question has exactly one owning 
 | How do I finish the GitHub setup by hand, in order? | [github-setup.md](knowledge/github-setup.md) |
 | Which branches exist, and how are they protected? | [branches.md](knowledge/branches.md) |
 | How is a release cut? | [releases.md](knowledge/releases.md) |
+| How is the package published to npm? | [releases.md](knowledge/releases.md) |
 | Where does an agent start? | [AGENTS.md](../AGENTS.md) |
 
 ## Lookup rules
