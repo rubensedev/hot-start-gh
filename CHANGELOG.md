@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/rubensedev/hot-start-gh/compare/v0.4.1...v0.5.0) (2026-12-07)
+
+
+### Features
+
+* **release:** publish to npm via Trusted Publisher OIDC ([aac966c](https://github.com/rubensedev/hot-start-gh/commit/aac966c097166e53332fc7c01f33c4ed6db97f2a))
+* **release:** publish to npm via Trusted Publisher OIDC ([#72](https://github.com/rubensedev/hot-start-gh/issues/72)) ([aac966c](https://github.com/rubensedev/hot-start-gh/commit/aac966c097166e53332fc7c01f33c4ed6db97f2a))
+* **release:** publish to npm via Trusted Publisher OIDC [no-issue] ([9dcac1e](https://github.com/rubensedev/hot-start-gh/commit/9dcac1e96e65b656f261651d8abb5148e711b750))
+
+
+### Chores
+
+* promote npm Trusted Publisher publish to main ([991943a](https://github.com/rubensedev/hot-start-gh/commit/991943ace003bee980c8389d018646618a89df75))
+* promote npm Trusted Publisher publish to main ([#73](https://github.com/rubensedev/hot-start-gh/issues/73)) ([991943a](https://github.com/rubensedev/hot-start-gh/commit/991943ace003bee980c8389d018646618a89df75))
+* sync main into develop after v0.4.1 ([c354ad3](https://github.com/rubensedev/hot-start-gh/commit/c354ad3054035f1300c1e181d0acdeda1dbad1b5))
+* sync main into develop after v0.4.1 ([#71](https://github.com/rubensedev/hot-start-gh/issues/71)) ([c354ad3](https://github.com/rubensedev/hot-start-gh/commit/c354ad3054035f1300c1e181d0acdeda1dbad1b5))
+
 ## [0.4.1](https://github.com/rubensedev/hot-start-gh/compare/v0.4.0...v0.4.1) (2026-12-07)
 
 
