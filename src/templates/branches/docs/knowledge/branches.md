@@ -12,6 +12,11 @@ Two long-lived branches and short-lived work branches. Nothing else is permanent
 Neither accepts a direct push once protection is applied: a pull request is the
 only way in, and deleting or force-pushing either one is refused.
 
+After a release, the version bump lands on `{{defaultBranch}}` first. Sync it
+back into `{{integrationBranch}}` before more work piles onto a stale version —
+the release workflow opens that pull request; details live in
+[releases.md](releases.md).
+
 ## Work branches
 
 Cut from `{{integrationBranch}}`. Types match the commit convention: `feat`,
