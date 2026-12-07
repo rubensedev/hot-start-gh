@@ -44,7 +44,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          existing="$(gh pr list --base '{{integrationBranch}}' --head '{{defaultBranch}}' --state open --json number --jq '.[0].number // empty')"
+          # No checkout: pass --repo so gh does not need a local .git.
+          repo="${GITHUB_REPOSITORY}"
+          existing="$(gh pr list --repo "${repo}" --base '{{integrationBranch}}' --head '{{defaultBranch}}' --state open --json number --jq '.[0].number // empty')"
           if [ -n "$existing" ]; then
             echo "Sync pull request #${existing} already open"
             exit 0
@@ -59,6 +61,7 @@ jobs:
             '' \
             "Opened automatically after the GitHub Release for ${tag} was created. Review and merge when checks are green.")"
           gh pr create \
+            --repo "${repo}" \
             --base '{{integrationBranch}}' \
             --head '{{defaultBranch}}' \
             --title "chore: sync {{defaultBranch}} into {{integrationBranch}} after ${tag}" \

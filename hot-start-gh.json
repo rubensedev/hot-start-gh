@@ -73,7 +73,7 @@
     "tools/setup-hooks.mjs": "c49208d7640738e57269691342d03b454ac6b81af20f7e169f24e537900af681",
     "release-please-config.json": "876ba81ed14b0a548a2e3564009e9fffedccb3d4e304b0be68e762ab0a43ec13",
     ".release-please-manifest.json": "8d4345027875e882e486777538e2f463d77e81842d36a04776d756e69e25939a",
-    ".github/workflows/release.yml": "1ba900da53c10d951f02f32abc0446ecc9ec6f1534806d7f15b68b5889af9960",
+    ".github/workflows/release.yml": "2eca767cdbd4f1bd4f38d87a1fbe18c89d21912be75da3058207386357238cbc",
     "docs/knowledge/releases.md": "a6c60eeb4f64090409446b9728c055a3b4596533a776c526d1867acd62820084",
     "tools/link-pull-requests.mjs": "13c4a4bf7de93efe4906b9ed000f54779b403e1f5b5486280e2e17e2f05449ca",
     ".github/workflows/link-pull-requests.yml": "7f9c93d321d0d1ed62db12d601cf4e624c2406ab722d073f27c7e491c07885e2",
