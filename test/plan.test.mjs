@@ -409,6 +409,7 @@ test('after a release the workflow opens a sync pull request into the integratio
   assert.match(workflow, /sync-integration/, 'the sync job has a stable id');
   assert.match(workflow, /--base 'next'/, 'the sync pull request targets the integration branch');
   assert.match(workflow, /--head 'trunk'/, 'and starts from the production branch');
+  assert.match(workflow, /--repo "\$\{repo\}"/, 'gh targets the repository without a local checkout');
   assert.match(
     workflow,
     /'next' != 'trunk'/,
