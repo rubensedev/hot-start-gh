@@ -22,6 +22,11 @@ The version is never edited by hand. It is the output of the release process.
    bump and the new `CHANGELOG.md` section.
 4. Merging that pull request writes the annotated tag `vX.Y.Z`, rewrites the
    changelog from the commits, and creates the GitHub Release.
+5. When that tag is created, the same workflow opens (or reuses) a sync pull
+   request of `{{defaultBranch}}` into `{{integrationBranch}}`, so the
+   integration branch carries the bumped version and changelog before the next
+   cut. Merge it when checks are green. If both branch names are the same, this
+   step does not run.
 
 Tags are always `vX.Y.Z`. The release config sets `include-component-in-tag` to
 `false` so release-please does not invent a second form such as
@@ -34,12 +39,13 @@ delete the leftover branch — it is not a long-lived integration branch.
 
 Merging that pull request is what creates the tag: the pull request carries the
 `autorelease: pending` label. A hand-built substitute without that label bumps
-the version on `main` but leaves no tag; do not recreate the release pull request
-by hand.
+the version on `{{defaultBranch}}` but leaves no tag; do not recreate the release
+pull request by hand.
 
 The repository must allow GitHub Actions to create pull requests (Settings →
 Actions → General → Workflow permissions). Without that, release-please can write
-the release branch and still fail when opening the pull request.
+the release branch and still fail when opening the pull request. The same
+permission covers the post-release sync pull request.
 
 The release pull request targets that branch explicitly — `target-branch` is set
 in the workflow — because the action otherwise follows the repository's default
@@ -47,8 +53,8 @@ branch. When production and integration are different branches, those two are
 not the same, and a release workflow that drifts to the default branch opens its
 release pull request in the wrong place.
 
-If the integration branch *is* the default branch, step 2 disappears and the
-release pull request simply targets it.
+If the integration branch *is* the default branch, steps 2 and 5 disappear and
+the release pull request simply targets it.
 
 So the release notes are the changelog section for that version, and the
 changelog is generated from the commits — never hand-written, never edited
@@ -56,7 +62,9 @@ afterwards.
 
 ## Branches
 
-`{{defaultBranch}}` receives merges only when a release is cut. Day-to-day work integrates on `{{integrationBranch}}`.
+`{{defaultBranch}}` receives merges only when a release is cut. Day-to-day work
+integrates on `{{integrationBranch}}`. After a release, sync production back into
+integration (step 5) so the next work does not sit on a stale version.
 
 ## Verifying a release
 
@@ -67,8 +75,17 @@ gh release list
 
 A release that exists as a tag but not as a GitHub Release means the workflow stopped halfway: check the run, then create the release rather than moving the tag.
 
+After the release, confirm the sync pull request exists (or that
+`{{integrationBranch}}` already contains the release commit):
+
+```bash
+gh pr list --base {{integrationBranch}} --head {{defaultBranch}} --state open
+```
+
 ## What does not belong here
 
 - A version bump without a release: that is a commit that lies about what shipped.
 - A changelog edited to say something the commits do not say.
 - A release that skips the checks: the tag must point at a commit where the checks were green.
+- Leaving `{{integrationBranch}}` behind `{{defaultBranch}}` after a release: the
+  next cut would start from a version the world no longer sees as current.

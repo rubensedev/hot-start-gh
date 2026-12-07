@@ -399,6 +399,42 @@ test('release-please tags stay vX.Y.Z without a component prefix', () => {
   assert.match(doc, /autorelease: pending/, 'and warns against hand-rolled release PRs without that label');
 });
 
+test('after a release the workflow opens a sync pull request into the integration branch', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  assert.match(workflow, /id: release/, 'release-please outputs are available to later jobs');
+  assert.match(workflow, /release_created/, 'the sync job waits for a real release, not every push');
+  assert.match(workflow, /sync-integration/, 'the sync job has a stable id');
+  assert.match(workflow, /--base 'next'/, 'the sync pull request targets the integration branch');
+  assert.match(workflow, /--head 'trunk'/, 'and starts from the production branch');
+  assert.match(
+    workflow,
+    /'next' != 'trunk'/,
+    'the sync job is skipped when production and integration are the same branch',
+  );
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /sync pull request/, 'the release doc names the post-release sync');
+  assert.match(doc, /gh pr list --base next --head trunk/, 'and shows how to verify it');
+
+  const branches = generated.files.get('docs/knowledge/branches.md');
+  assert.match(branches, /releases\.md/, 'the branching doc points at the release sync step');
+});
+
+test('a single-branch release layout does not invent a sync pull request into itself', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'main', integrationBranch: 'main' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  assert.match(
+    workflow,
+    /'main' != 'main'/,
+    'the rendered condition is false when both names are main',
+  );
+});
+
 test('apply-labels builds the taxonomy from the configured levels and removes the GitHub defaults', async () => {
   const main = await generatedMain('tools/apply-labels.mjs', {
     priorityLevels: 'urgent,normal,low',
