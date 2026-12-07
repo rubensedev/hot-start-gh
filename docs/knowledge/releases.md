@@ -23,6 +23,24 @@ The version is never edited by hand. It is the output of the release process.
 4. Merging that pull request writes the annotated tag `vX.Y.Z`, rewrites the
    changelog from the commits, and creates the GitHub Release.
 
+Tags are always `vX.Y.Z`. The release config sets `include-component-in-tag` to
+`false` so release-please does not invent a second form such as
+`package-name-vX.Y.Z`.
+
+release-please opens the release pull request from a temporary branch whose name
+includes `--components--`. That branch is normal for the tool; it disappears when
+the release pull request merges. If the pull request is closed without merging,
+delete the leftover branch — it is not a long-lived integration branch.
+
+Merging that pull request is what creates the tag: the pull request carries the
+`autorelease: pending` label. A hand-built substitute without that label bumps
+the version on `main` but leaves no tag; do not recreate the release pull request
+by hand.
+
+The repository must allow GitHub Actions to create pull requests (Settings →
+Actions → General → Workflow permissions). Without that, release-please can write
+the release branch and still fail when opening the pull request.
+
 The release pull request targets that branch explicitly — `target-branch` is set
 in the workflow — because the action otherwise follows the repository's default
 branch. When production and integration are different branches, those two are
