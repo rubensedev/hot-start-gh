@@ -23,8 +23,24 @@ function commandList(answers) {
   return lines.length > 0 ? lines.join('\n') : '- No commands are configured yet.';
 }
 
+// Only meaningful when the labels layer exists: it ships the report and the
+// taxonomy the rule refers to.
+const ISSUE_RULES = [
+  '## Creating issues',
+  '',
+  'Every `gh issue create` carries `--label` for exactly one `type:*`, one `priority:*` and one `impact:*`, chosen by whoever opens the issue. `status:needs-triage` is the only label the automation adds; nothing applies a priority or an impact for you.',
+  '',
+  '`node tools/check-issues.mjs` reports open issues that skipped the rule. It only reports: it applies no label and fails no check.',
+  '',
+  '',
+].join('\n');
+
 export function build({ answers, add }) {
-  const vars = { ...answers, commands: commandList(answers) };
+  const vars = {
+    ...answers,
+    commands: commandList(answers),
+    issueRules: answers.layers?.labels === true ? ISSUE_RULES : '',
+  };
 
   add('agents', 'AGENTS.md', render(template('AGENTS.md'), vars, { file: 'AGENTS.md' }));
   add('agents', 'skills/README.md', template('skills/README.md'));

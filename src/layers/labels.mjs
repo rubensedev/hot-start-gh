@@ -79,4 +79,5 @@ export function build({ answers, add }) {
     render(template('.github/workflows/triage.yml'), vars, { file: '.github/workflows/triage.yml' }),
   );
   add('labels', 'tools/approve-issue.mjs', template('tools/approve-issue.mjs'));
+  add('labels', 'tools/check-issues.mjs', template('tools/check-issues.mjs'));
 }

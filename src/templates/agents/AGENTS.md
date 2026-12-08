@@ -33,7 +33,7 @@ Never approve on your own initiative: not after a merged pull request, not
 because the issue looks small, not because your plan says so. If nobody said
 anything, the issue stays `status:needs-triage` and you ask.
 
-## Knowledge
+{{issueRules}}## Knowledge
 
 Durable facts live in owned documents under `docs/`, never in scattered comments or chat history. A new document is registered in the router in the same change, and `node tools/check-docs.mjs` enforces it.
 

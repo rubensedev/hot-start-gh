@@ -43,7 +43,7 @@ Every issue carries four facts: what kind of work it is, whether it may be start
 
 The repository ships a priority and impact vocabulary (see the tables above). Those labels **exist** so triage has one shared language; they are **not** stamped onto every new issue.
 
-Whoever opens the issue — a person, or an agent — chooses the `priority:*` and `impact:*` that issue deserves. Forms and the `triage` workflow only ensure `type:*` (from the form) and `status:needs-triage`. A maintainer may change the ranking later. Ranking never authorises work: only `status:approved` does.
+Whoever opens the issue — a person, or an agent — chooses the `priority:*` and `impact:*` that issue deserves. Forms and the `triage` workflow only ensure `type:*` (from the form) and `status:needs-triage`. The creator applies the full set (`type:*`, `priority:*`, `impact:*`) in the same `gh issue create`; the automation stamps only `status:needs-triage`. `node tools/check-issues.mjs` lists open issues that lack a priority or an impact. It exists to surface omissions: it applies nothing, exits 0 and fails no check. A maintainer may change the ranking later. Ranking never authorises work: only `status:approved` does.
 
 During setup, the scaffold asks which priority and impact levels to create, and which level is marked as a common suggestion on its label description (`priority:{{defaultPriority}}`, `impact:{{defaultImpact}}`). That suggestion is documentation on the label, not an automatic intake stamp.
 
