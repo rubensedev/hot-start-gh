@@ -11,12 +11,14 @@ Branch `fix/85-98-line-endings` from `develop`. Delivery: `single-pr`, one commi
 
 ## Tasks
 
-- **T1** — Explore: map every line-ending-sensitive comparison and the file-registration points. (S2, S3) · route: gentle-ai-explore · status: pending
-- **T2** — RED then GREEN: `.gitattributes` in the plan (owner layer chosen from the exploration), tests, docs mention. (S1, S4) · route: inline · status: done · commit: see log
-- **T3** — RED then GREEN: one normalising helper used by hashing and every comparison; CRLF fixtures for configure and upgrade; docs. (S2, S3) · route: inline · status: pending · commit:
+- **T1** — Explore: map every line-ending-sensitive comparison and the file-registration points. (S2, S3) · route: gentle-ai-explore · status: done
+- **T2** — RED then GREEN: `.gitattributes` in the plan (owner layer chosen from the exploration), tests, docs mention. (S1, S4) · route: inline · status: done · commit: e149df5
+- **T3** — RED then GREEN: one normalising helper used by hashing and every comparison; CRLF fixtures for configure and upgrade; docs. (S2, S3) · route: inline · status: done · commit: next commit (#98)
 - **T4** — Full checks, PR linked to #85 and #98. (S1-S4) · route: inline · status: pending
 
 ## Log
 
 - **L1** (verbatim): «Lote 3: fin de línea y manifiesto (P2) 7. #85: .gitattributes. Va antes de #98 porque previene lo que #98 corrige. 8. #98: comparaciones con CRLF en configure y upgrade.»
 - **L2** — Approval recorded: `node tools/approve-issue.mjs 85 98 --instruction "Lote 3: fin de línea y manifiesto (P2) — #85 y #98"`.
+- **L3** — Exploration facts: `hash` in `src/manifest.mjs` was the only normaliser; raw comparisons at `configure.mjs` (router and `current === content`) and `upgrade.mjs` (pristine, update, unchanged, rebaseline, keep). `.gitattributes` is owned by the `docs` layer (always on by default; no core layer exists).
+- **L4** — Observed: RED (3 failing tests) then GREEN, `npm test` 199 pass, 0 fail. Risk: none (comparison helper shared by `new`, `configure` and `upgrade`; the only change in behaviour is CRLF-only differences, pinned by tests that a real edit is still detected).

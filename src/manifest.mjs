@@ -13,12 +13,22 @@ export class ManifestError extends Error {
   }
 }
 
+// Git can rewrite line endings on checkout, so the bytes on disk say more about
+// the platform than about the content. Every question of the form "is this the
+// same file?" goes through here — the recorded hash and each comparison alike —
+// so a clone on another machine never looks like a local edit.
+export function normalizeEol(content) {
+  return String(content).replace(/\r\n/g, '\n');
+}
+
+// Equal content, ignoring line endings. A missing file (null) equals nothing.
+export function sameContent(left, right) {
+  if (left === null || left === undefined || right === null || right === undefined) return false;
+  return normalizeEol(left) === normalizeEol(right);
+}
+
 export function hash(content) {
-  // Git can rewrite line endings on checkout, so a hash of the bytes on disk
-  // says more about the platform than about the content. The recorded hash of
-  // a managed file must survive a clone on another machine.
-  const normalized = String(content).replace(/\r\n/g, '\n');
-  return createHash('sha256').update(normalized, 'utf8').digest('hex');
+  return createHash('sha256').update(normalizeEol(content), 'utf8').digest('hex');
 }
 
 export function normalizePath(path) {

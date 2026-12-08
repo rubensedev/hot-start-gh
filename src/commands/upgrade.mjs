@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { buildPlan } from '../plan.mjs';
-import { BASELINE_DIR, MANIFEST_FILE, buildManifest, hash, parseManifest, serializeManifest } from '../manifest.mjs';
+import { BASELINE_DIR, MANIFEST_FILE, buildManifest, hash, parseManifest, sameContent, serializeManifest } from '../manifest.mjs';
 import { resolveDefaults, validateAnswers } from '../questions.mjs';
 import { readIfExists, writeText } from '../fs.mjs';
 
@@ -50,23 +50,23 @@ export async function runUpgrade({ args, flags, fields = {}, baseVersion, out = 
     // baseline copy of what was generated, and the hash written when it was
     // generated. Either one matching means the local file is untouched, so a
     // damaged baseline can be repaired instead of blocking the upgrade.
-    const pristine = local === baseline || hash(local) === recorded;
+    const pristine = sameContent(local, baseline) || hash(local) === recorded;
 
     if (pristine) {
-      if (next !== local) {
+      if (!sameContent(next, local)) {
         actions.push({ path, kind: 'update' });
-      } else if (baseline === local) {
+      } else if (sameContent(baseline, local)) {
         actions.push({ path, kind: 'unchanged' });
       } else {
         actions.push({ path, kind: 'rebaseline', detail: 'baseline copy restored from the project file' });
       }
       continue;
     }
-    if (next === local) {
+    if (sameContent(next, local)) {
       actions.push({ path, kind: 'rebaseline', detail: 'local file already holds this version' });
       continue;
     }
-    if (baseline !== null && next === baseline) {
+    if (sameContent(next, baseline)) {
       actions.push({ path, kind: 'keep', detail: 'local edit preserved' });
       continue;
     }

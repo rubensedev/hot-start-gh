@@ -37,7 +37,7 @@ A fresh scaffold writes only a minimal `package.json` (name, version, `private`,
 
 ### `configure [dir]`
 
-Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on.
+Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on. Line endings never count as a difference: a file that only differs by CRLF (a checkout with `core.autocrlf`) is treated as unchanged by both `configure` and `upgrade`.
 
 ```bash
 hot-start-gh configure . --yes

@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import { basename } from 'node:path';
 import { buildPlan } from '../plan.mjs';
-import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, serializeManifest } from '../manifest.mjs';
+import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, sameContent, serializeManifest } from '../manifest.mjs';
 import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { listEntries, readIfExists, writeText } from '../fs.mjs';
@@ -69,7 +69,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
   // corpus instead of shipping a broken half.
   const existingRouter = await readIfExists(join(target, 'docs/index.md'));
   const routerConflicts =
-    existingRouter !== null && existingRouter !== plan.files.get('docs/index.md') && flags.force !== true;
+    existingRouter !== null && !sameContent(existingRouter, plan.files.get('docs/index.md')) && flags.force !== true;
   const corpusPaths = ['docs-check.config.json', 'tools/check-docs.mjs'];
   const inCorpus = (path) =>
     (routerConflicts && (path.startsWith('docs/') || corpusPaths.includes(path))) || false;
@@ -89,7 +89,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
       continue;
     }
 
-    if (current === content) {
+    if (sameContent(current, content)) {
       if ((await readIfExists(join(target, BASELINE_DIR, path))) === null) {
         await writeText(join(target, BASELINE_DIR, path), content);
       }
