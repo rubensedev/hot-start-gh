@@ -50,7 +50,16 @@ jobs:
           # branch when `delete_branch_on_merge` is on and the branch is not
           # protected. Recreate it from {{defaultBranch}}: that head already holds
           # every commit, so there is nothing left to sync.
-          if ! gh api "repos/${repo}/branches/{{integrationBranch}}" --silent 2>/dev/null; then
+          # Only a 404 means the branch is gone. A rate limit or a permission error
+          # must stop the job here, not be read as a missing branch.
+          if ! probe="$(gh api "repos/${repo}/branches/{{integrationBranch}}" 2>&1)"; then
+            case "$probe" in
+              *"HTTP 404"*) ;;
+              *)
+                echo "cannot read branch {{integrationBranch}}: ${probe}" >&2
+                exit 1
+                ;;
+            esac
             sha="$(gh api "repos/${repo}/git/ref/heads/{{defaultBranch}}" --jq .object.sha)"
             gh api -X POST "repos/${repo}/git/refs" -f ref=refs/heads/{{integrationBranch}} -f sha="${sha}"
             echo "{{integrationBranch}} was missing; recreated it from {{defaultBranch}} at ${sha}"
