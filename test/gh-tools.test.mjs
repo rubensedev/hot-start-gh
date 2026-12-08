@@ -573,6 +573,70 @@ test('setup-branches --check exits 2 when only the integration branch is unprote
   });
 });
 
+const PLAN_LIMIT = 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)';
+
+function planLimitedGh({ onProtection }) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') {
+      return ok({ owner: { login: 'rubensedev' }, name: 'demo', defaultBranchRef: { name: answers.defaultBranch } });
+    }
+    if (args.some((arg) => String(arg).endsWith('/protection'))) return onProtection(args);
+    if (args[0] === 'api' && args[1] === 'repos/rubensedev/demo') return ok('true');
+    return ok('');
+  });
+}
+
+test('setup-branches reports a plan limit as a known limitation, not as pending work, under --check', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({ onProtection: () => failed(PLAN_LIMIT) });
+
+    const code = main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 0, 'nothing a script could fix is pending');
+    assert.match(out.text(), /limitation: .*branch protection is not available/i);
+    assert.match(out.text(), /free plan/i);
+    assert.match(out.text(), /make the repository public/i, 'the options are named');
+    assert.equal(/pending:/.test(out.text()), false);
+    assert.equal(/token with the repo scope/.test(err.text() + out.text()), false, 'the permission hint does not apply');
+  });
+});
+
+test('setup-branches keeps going and exits 0 when applying protection hits the plan limit', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({
+      onProtection: (args) => (args.includes('PUT') ? failed(PLAN_LIMIT) : failed('HTTP 404')),
+    });
+
+    const code = main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 0);
+    assert.equal(err.text(), '', 'a plan limit is not an error');
+    assert.match(out.text(), /limitation: .*branch protection is not available/i);
+    assert.match(out.text(), /branches: setup complete/);
+    assert.match(out.text(), /known limitation/i, 'the closing line does not claim a clean setup');
+  });
+});
+
+test('setup-branches still fails with the permission hint on a real 403', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({
+      onProtection: (args) => (args.includes('PUT') ? failed('gh: Must have admin rights to Repository. (HTTP 403)') : failed('HTTP 404')),
+    });
+
+    const code = main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 1);
+    assert.match(err.text(), /cannot protect/);
+    assert.match(err.text(), /admin on the repository/);
+  });
+});
+
 const actionsPermissions = (overrides = {}) => ({
   default_workflow_permissions: 'read',
   can_approve_pull_request_reviews: false,
