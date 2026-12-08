@@ -26,7 +26,8 @@ The version is never edited by hand. It is the output of the release process.
    request of `{{defaultBranch}}` into `{{integrationBranch}}`, so the
    integration branch carries the bumped version and changelog before the next
    cut. Merge it when checks are green. If both branch names are the same, this
-   step does not run.
+   step does not run. If `{{integrationBranch}}` no longer exists at that point,
+   the job recreates it from `{{defaultBranch}}` instead (see below).
 6. Creating the GitHub Release also starts `.github/workflows/publish.yml`, which
    publishes the package to npm with Trusted Publisher (OIDC). No
    `NODE_AUTH_TOKEN` is used. Projects without a package manager skip this file.
@@ -68,6 +69,18 @@ afterwards.
 `{{defaultBranch}}` receives merges only when a release is cut. Day-to-day work
 integrates on `{{integrationBranch}}`. After a release, sync production back into
 integration (step 5) so the next work does not sit on a stale version.
+
+## Why the integration branch must stay protected
+
+`setup-branches` turns on `delete_branch_on_merge`, and the release merge has
+`{{integrationBranch}}` as its head branch. GitHub deletes that head when the
+pull request merges unless the branch is protected. Protection is therefore the
+guarantee; run `node tools/setup-branches.mjs --check` and treat exit 2 as a
+release blocker. On a plan where GitHub does not offer branch protection (a
+private repository on a free plan) the guarantee does not exist, so the sync job
+recreates `{{integrationBranch}}` from `{{defaultBranch}}` when it is missing.
+Nothing is lost: the merge already carried every commit onto
+`{{defaultBranch}}`.
 
 ## Publishing to npm
 

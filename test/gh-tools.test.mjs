@@ -544,3 +544,30 @@ test('setup-branches hands the JSON body to gh api on stdin with --input -', asy
     assert.equal(seen[1].options.input, undefined);
   });
 });
+
+test('setup-branches --check exits 2 when only the integration branch is unprotected', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const protectedSettings = {
+      allow_force_pushes: { enabled: false },
+      allow_deletions: { enabled: false },
+      required_pull_request_reviews: { required_approving_review_count: 0 },
+    };
+    const gh = fakeGh((args) => {
+      if (args[0] === 'repo') {
+        return ok({ owner: { login: 'rubensedev' }, name: 'demo', defaultBranchRef: { name: answers.defaultBranch } });
+      }
+      const path = String(args[1] ?? '');
+      if (path.endsWith(`/branches/${answers.integrationBranch}/protection`)) return failed('HTTP 404');
+      if (path.endsWith('/protection')) return ok(protectedSettings);
+      if (args[0] === 'api' && args[1] === 'repos/rubensedev/demo') return ok('true');
+      return ok('');
+    });
+
+    const code = main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 2, 'one unprotected long-lived branch is enough to fail a check');
+    assert.match(out.text(), new RegExp(`protection on ${answers.integrationBranch} differs or is missing`));
+  });
+});
