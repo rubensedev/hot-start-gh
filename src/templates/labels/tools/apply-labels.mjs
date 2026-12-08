@@ -76,8 +76,10 @@ const LABELS = [
 
 // GitHub creates these in every new repository. They duplicate the taxonomy
 // above under different names, so a triager sees two vocabularies for one
-// question. Deleting them leaves exactly one.
+// question. Deleting them leaves exactly one. This is a snapshot: GitHub adds
+// defaults over time (`accessibility` is the latest), so a new one is added here.
 const DEFAULT_LABELS = [
+  'accessibility',
   'bug',
   'documentation',
   'duplicate',

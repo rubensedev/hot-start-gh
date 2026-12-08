@@ -155,7 +155,7 @@ test('apply-labels gives every label its colour, description and force flag', as
     const creates = gh.calls.filter(({ args }) => args[1] === 'create');
     const deletes = gh.calls.filter(({ args }) => args[1] === 'delete');
     assert.equal(creates.length, 18, 'the whole taxonomy is applied');
-    assert.equal(deletes.length, 9, 'the built-in labels are removed');
+    assert.equal(deletes.length, 10, 'the built-in labels are removed');
     assert.equal(creates.length + deletes.length, gh.calls.length, 'nothing else is asked of gh');
 
     const names = new Set();
@@ -180,7 +180,7 @@ test('apply-labels gives every label its colour, description and force flag', as
     }
 
     assert.match(out.text(), /labels: 18 applied, 0 failed/);
-    assert.match(out.text(), /built-in labels: 9 removed, 0 already absent, 0 failed/);
+    assert.match(out.text(), /built-in labels: 10 removed, 0 already absent, 0 failed/);
   });
 });
 

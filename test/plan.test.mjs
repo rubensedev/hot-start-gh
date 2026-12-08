@@ -61,6 +61,7 @@ const okResult = (data) => ({ ok: true, code: 0, stdout: typeof data === 'string
 // The labels GitHub creates in every new repository. They duplicate this
 // taxonomy under different names, so the taxonomy replaces them.
 const GITHUB_DEFAULTS = [
+  'accessibility',
   'bug',
   'documentation',
   'duplicate',
