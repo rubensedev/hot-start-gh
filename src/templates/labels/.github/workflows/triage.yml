@@ -25,8 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # GITHUB_TOKEN cannot read or write a Projects v2 board: that needs the
-      # `project` scope, which no workflow token has. Create a token with it,
-      # store it as PROJECT_TOKEN, and this step starts working. Without it the
+      # `project` scope, which no workflow token has. Create a token with it
+      # plus `read:org` (without it gh answers "unknown owner type"), store it
+      # as PROJECT_TOKEN, and this step starts working. Without it the
       # step is skipped and `node tools/setup-project.mjs --sync` catches up.
       PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
     steps:

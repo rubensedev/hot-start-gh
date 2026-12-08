@@ -45,7 +45,7 @@ function parseArgs(argv, out, err) {
 
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space arrives as several arguments.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;

@@ -969,3 +969,9 @@ test('the release workflow opens its pull requests with RELEASE_TOKEN and falls 
   assert.match(workflow, /GH_TOKEN: \$\{\{ secrets\.RELEASE_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}/, 'the sync pull request gets it too');
   assert.match(generated.files.get('docs/knowledge/releases.md'), /RELEASE_TOKEN/, 'the document explains the secret');
 });
+
+test('the triage workflow and the setup guide name read:org next to the project scope for PROJECT_TOKEN (#125)', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  assert.match(generated.files.get('.github/workflows/triage.yml'), /read:org/);
+  assert.match(generated.files.get('docs/knowledge/github-setup.md'), /`project` \*\*and\*\* `read:org`/);
+});
