@@ -48,7 +48,7 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const unrunnable = unrunnableCommands(answers, { hasPackageJson: false });
   if (unrunnable.length > 0) {
     throw new Error(
-      `a fresh scaffold writes no package.json, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
+      `a fresh scaffold defines no package.json scripts, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
         'Answer the command itself (for example --test-command "node --test"), leave them empty, ' +
         'or run `configure` inside a project that already has a package.json.',
     );

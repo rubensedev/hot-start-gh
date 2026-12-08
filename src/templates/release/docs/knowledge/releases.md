@@ -76,6 +76,12 @@ Node packages ship `.github/workflows/publish.yml`. It runs on
 the GitHub Environment `npm`, and publishes with OIDC — never a long-lived npm
 token.
 
+The scaffold writes a minimal `package.json` (`name`, `version`, `private`,
+`type`) when a package manager is chosen, because `npm install` in CI and
+release-please's `node` release type both need one. It is marked
+`"private": true`, so `npm publish` refuses it on purpose: remove that line
+when the package is ready to be published.
+
 One-time setup on npmjs.com → package → **Trusted Publisher**:
 
 | Field | Value |
