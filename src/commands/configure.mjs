@@ -73,6 +73,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
         given: mergeAnswers(config, answersFromFlags(flags)),
         defaults: { ...detectedDefaults, ...stored, name: stored.name ?? basename(target) },
         ask,
+        report: (message) => out.log(message),
       })
     : resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
   for (const [id, entry] of Object.entries(detected)) {
@@ -81,7 +82,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
 
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
-    throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+    throw new Error(`invalid answers:\n  ${problems.join('\n  ')}`);
   }
 
   // Adopting a project that already defines its scripts is the case where

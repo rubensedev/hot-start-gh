@@ -27,7 +27,7 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const entries = await listEntries(target);
   const blocking = (entries ?? []).filter((entry) => entry !== '.git' && entry !== '.gitignore');
 
-  if (entries !== null && blocking.length > 0 && flags.force !== true) {
+  if (entries !== null && blocking.length > 0 && flags.force !== true && flags.print !== true) {
     throw new Error(
       `${target} already has files (${blocking.slice(0, 5).join(', ')}${blocking.length > 5 ? ', ...' : ''}). ` +
         'Use `configure` to adopt an existing project, or --force to write anyway.',
@@ -37,12 +37,12 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const config = await readConfigFile(flags.config);
   const merged = mergeAnswers(config, answersFromFlags(flags));
   const answers = ask
-    ? await askAnswers({ given: merged, defaults: { name: merged.name ?? basename(target) }, ask })
+    ? await askAnswers({ given: merged, defaults: { name: merged.name ?? basename(target) }, ask, report: (message) => out.log(message) })
     : resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
 
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
-    throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+    throw new Error(`invalid answers:\n  ${problems.join('\n  ')}`);
   }
 
   const unrunnable = unrunnableCommands(answers, { hasPackageJson: false });

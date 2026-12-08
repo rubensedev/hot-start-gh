@@ -25,7 +25,7 @@ export async function runUpgrade({ args, flags, fields = {}, baseVersion, out = 
   const answers = resolveDefaults({ ...manifest.answers, ...fields });
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
-    throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+    throw new Error(`invalid answers:\n  ${problems.join('\n  ')}`);
   }
 
   const plan = buildPlan(answers, { baseVersion });

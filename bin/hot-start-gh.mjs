@@ -75,6 +75,11 @@ async function main() {
   const parsed = parseArgs(process.argv.slice(2));
   const { command, args, flags, fields } = parsed;
 
+  if (flags.json === true && (flags.help === true || flags.version === true || command === 'help' || command === 'version')) {
+    const name = flags.version === true || command === 'version' ? 'version' : 'help';
+    throw new ArgError(`--json is not supported by \`${name}\`; it applies to new, configure and upgrade`);
+  }
+
   if (flags.help === true || command === 'help') {
     process.stdout.write(HELP);
     return 0;
