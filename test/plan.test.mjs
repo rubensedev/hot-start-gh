@@ -912,3 +912,15 @@ test('a scaffold without the release layer ships no permission script', () => {
   const built = buildPlan(resolveDefaults({ name: 'demo', layers: { release: false } }), { baseVersion: '0.2.0' });
   assert.equal(built.files.has('tools/setup-actions.mjs'), false);
 });
+
+test('the scaffold ships a .gitattributes that keeps text files and hooks on LF', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const attributes = built.files.get('.gitattributes');
+
+  assert.ok(attributes, 'a fresh scaffold has a .gitattributes');
+  assert.match(attributes, /^\* text=auto eol=lf$/m, 'text files keep LF, so hooks and recorded hashes survive a checkout');
+  for (const extension of ['png', 'ico', 'woff2']) {
+    assert.match(attributes, new RegExp(`^\\*\\.${extension} binary$`, 'm'), `${extension} files are binary`);
+  }
+  assert.equal(built.owners.get('.gitattributes'), 'docs', 'it is owned by a layer, so disabling that layer removes it');
+});
