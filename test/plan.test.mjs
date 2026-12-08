@@ -867,3 +867,34 @@ test('the docs state that branch protection needs a public repository or a paid 
     assert.match(built.files.get(path), /free plan/i, `${path} names the plan requirement`);
   }
 });
+
+test('the first release starts below 1.0.0, as the release policy promises', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const config = JSON.parse(built.files.get('release-please-config.json'));
+  const manifest = JSON.parse(built.files.get('.release-please-manifest.json'));
+
+  assert.equal(manifest['.'], '0.0.0');
+  assert.equal(config['bump-minor-pre-major'], true, 'a breaking change before 1.0.0 bumps the minor, never the major');
+  assert.equal(config['bump-patch-for-minor-pre-major'], undefined, 'a feature still bumps the minor');
+
+  const doc = built.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /first release is `0\.1\.0`/, 'the release doc states what the first release will be');
+});
+
+test('the release layer ships a script that lets Actions open the release pull request', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const setup = built.files.get('tools/setup.mjs');
+  const checklist = built.files.get('docs/knowledge/github-setup.md');
+  const releases = built.files.get('docs/knowledge/releases.md');
+
+  assert.ok(built.files.has('tools/setup-actions.mjs'), 'the release layer owns the permission script');
+  assert.equal(built.owners.get('tools/setup-actions.mjs'), 'release');
+  assert.match(setup, /setup-actions\.mjs/, 'the orchestrator runs it');
+  assert.match(checklist, /tools\/setup-actions\.mjs/, 'the checklist has a row for it');
+  assert.match(releases, /setup-actions\.mjs/, 'the release doc points at the script that grants the permission');
+});
+
+test('a scaffold without the release layer ships no permission script', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo', layers: { release: false } }), { baseVersion: '0.2.0' });
+  assert.equal(built.files.has('tools/setup-actions.mjs'), false);
+});
