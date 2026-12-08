@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: link the pull request from its body
         env:

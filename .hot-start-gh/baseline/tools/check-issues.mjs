@@ -21,7 +21,7 @@ const AXES = [
   { prefix: 'impact:', name: 'impact' },
 ];
 
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
