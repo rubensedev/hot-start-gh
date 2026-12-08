@@ -31,7 +31,13 @@ hot-start-gh new my-project --no-layer-project --license none
 hot-start-gh new my-project --print                     # list files, write nothing
 ```
 
-It refuses to write into a directory that already has files unless you pass `--force`. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
+Branch names must be valid git refs (the rules of `git check-ref-format --branch`: no whitespace, `~ ^ : ? * [ \`, `..` or `@{`, no leading `-` or `/`, no trailing `/`, `.` or `.lock`); an invalid `--default-branch` or `--integration-branch` fails naming the option. The default branch and the integration branch may be the same branch: the release workflow's sync job is skipped and the docs say so.
+
+`--config <file>` reports its own failures: `--config <path>: cannot read the file (...)`, `--config <path>: invalid JSON (...)`, and `<path>: expected a JSON object`. `--json` prints the summary for `new`, `configure` and `upgrade`; `help` and `version` refuse it.
+
+The questionnaire re-asks a list answer (`priorityLevels`, `impactLevels`) that is not at least two levels, or is `y`/`n`/`yes`/`no`; after 5 attempts it stops naming the question. The default priority and impact are not asked: they are `P2` / `internal` when those are levels, otherwise the middle priority level and the last impact level; `--default-priority`, `--default-impact` and the config keys still set them and must be one of the levels.
+
+It refuses to write into a directory that already has files unless you pass `--force`; `--print` never refuses, because it writes nothing. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
 
 A fresh scaffold writes only a minimal `package.json` (name, version, `private`, `type`) when a package manager is chosen, and defines no scripts, so a command that names a package-manager script — `npm test`, `pnpm run lint` — is refused with a message instead of becoming a red pipeline on the first push. Answer the command itself (`--test-command "node --test"`) or leave it empty; adopting a project that already has a `package.json` with `configure` accepts them, because there the script exists.
 

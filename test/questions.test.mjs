@@ -108,10 +108,13 @@ test('the taxonomy levels are answers, not constants', () => {
   ];
 
   for (const [id, flag, fallback] of expected) {
-    assert.ok(byId[id], `${id} is asked`);
+    assert.ok(byId[id], `${id} is a question`);
     assert.equal(byId[id].flag, flag, `${id} has its own flag`);
     assert.equal(byId[id].type, 'text', `${id} is a comma-separated text answer`);
-    assert.equal(byId[id].default, fallback, `${id} defaults to the value the taxonomy shipped with`);
+    // The two defaults are derived from the levels (#93), so their default is a
+    // function; with the shipped levels it yields the value the taxonomy shipped with.
+    const fallbackValue = typeof byId[id].default === 'function' ? byId[id].default(resolveDefaults({ name: 'demo' })) : byId[id].default;
+    assert.equal(fallbackValue, fallback, `${id} defaults to the value the taxonomy shipped with`);
   }
 });
 
@@ -135,10 +138,10 @@ test('a comma-separated answer becomes the levels it names', () => {
 
 test('a default outside the levels it belongs to is refused', () => {
   const priority = resolveDefaults({ name: 'demo', priorityLevels: 'P0,P1', defaultPriority: 'P2' });
-  assert.deepEqual(validateAnswers(priority), ['defaultPriority: "P2" is not one of P0, P1']);
+  assert.deepEqual(validateAnswers(priority), ['defaultPriority: "P2" is not one of the priority levels you entered (priorityLevels): P0, P1']);
 
-  const impact = resolveDefaults({ name: 'demo', impactLevels: 'user-facing', defaultImpact: 'internal' });
-  assert.deepEqual(validateAnswers(impact), ['defaultImpact: "internal" is not one of user-facing']);
+  const impact = resolveDefaults({ name: 'demo', impactLevels: 'user-facing,docs', defaultImpact: 'internal' });
+  assert.deepEqual(validateAnswers(impact), ['defaultImpact: "internal" is not one of the impact levels you entered (impactLevels): user-facing, docs']);
 });
 
 test('renaming the levels carries the matching defaults with it', () => {

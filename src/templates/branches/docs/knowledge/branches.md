@@ -9,6 +9,10 @@ Two long-lived branches and short-lived work branches. Nothing else is permanent
 | `{{defaultBranch}}` | What the world consumes. It receives merges only when a release is cut. |
 | `{{integrationBranch}}` | Where work integrates. Every work branch is cut from here. |
 
+The two names may be the same branch: when the integration branch *is* the
+default branch there is one long-lived branch, nothing needs syncing, and the
+release workflow's sync job is skipped.
+
 Neither accepts a direct push once protection is applied: a pull request is the
 only way in, and deleting or force-pushing either one is refused.
 
