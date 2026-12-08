@@ -14,8 +14,6 @@ GitHub-first, and explicit about it: everything that touches a repository — is
 npx hot-start-gh new my-project
 ```
 
-> The name is free on npm, so the package, the repository, the manifest (`hot-start-gh.json`) and the CLI all use it.
-
 Requires Node 20 or newer. `gh` is optional and only needed by the two GitHub setup scripts. Git is optional for scaffolding.
 
 ## Commands
