@@ -43,6 +43,11 @@ Adopt a project that already exists. Detects what is already there, asks only fo
 hot-start-gh configure . --yes
 ```
 
+- **Detected commands.** When the project has a `package.json` and a package manager is in use, `scripts.test`, `scripts.lint` and `scripts.build` become the test, lint and build commands (`npm test`, `npm run lint`, `npm run build`; `pnpm` and `yarn` likewise) and are printed as `detected: test -> npm test`. Precedence: flags, config file, a non-empty stored answer, detected, empty. Without those scripts, or with package manager `none`, nothing is detected. A command naming a script that does not exist is still refused.
+- **`--print`** lists what a run would do, writing nothing (not even `hot-start-gh.json`): `create`, `identical` or `skip` per file, with counts. `--print --force` is the preview of what `--force` would replace (`replace` per file). A run that skips files points at it.
+- **`next:`** a normal run ends with the same `next:` block as `new` (without `git init`): `node tools/setup.mjs` when the Project layer is on, the individual setup scripts otherwise.
+- **Router and docs workflow.** A `docs/index.md` that the project owns skips the generated documentation corpus and `.github/workflows/docs.yml` together (the workflow runs the checker), and neither is recorded. A `docs/index.md` that this tool already manages, even edited, is not foreign.
+
 ### `upgrade [dir]`
 
 Bring a generated project to the installed base version. Three-way comparison per managed file: your copy, the original from the version you scaffolded, the original of the version installed now.

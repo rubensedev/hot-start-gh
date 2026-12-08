@@ -29,7 +29,7 @@ const COMMON_FLAGS = ['help', 'version', 'json', 'quiet'];
 
 const FLAGS_BY_COMMAND = {
   new: new Set([...COMMON_FLAGS, 'yes', 'force', 'print', 'init-git', 'config']),
-  configure: new Set([...COMMON_FLAGS, 'yes', 'force', 'config']),
+  configure: new Set([...COMMON_FLAGS, 'yes', 'force', 'print', 'config']),
   upgrade: new Set([...COMMON_FLAGS, 'apply', 'check', 'accept', 'forget']),
 };
 

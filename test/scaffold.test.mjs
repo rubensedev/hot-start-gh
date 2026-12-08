@@ -366,3 +366,17 @@ test('an adopted project with a package.json may use its own scripts', async () 
     assert.match(await readText(target, '.github/workflows/checks.yml'), /run: npm test/);
   });
 });
+
+test('new --print keeps listing bare paths, writes nothing and prints no next steps', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'app');
+    const out = recorder();
+    const result = await runNew({ args: [target], flags: { yes: true, print: true, name: 'demo-project' }, baseVersion: VERSION, out });
+
+    assert.deepEqual(result.written, []);
+    assert.equal(out.lines.includes('README.md'), true, 'paths are listed bare, without a verb');
+    assert.match(out.lines.at(-1), new RegExp(`^\\n${result.planned.length} file\\(s\\) would be written to `));
+    assert.equal(out.lines.some((line) => line.trim() === 'next:'), false);
+    assert.equal(await exists(dir, 'app'), false);
+  });
+});

@@ -84,3 +84,9 @@ test('--accept and --forget take a path and belong to upgrade only', () => {
   assert.throws(() => assertFlagsFor('new', { forget: 'x' }), /--forget belongs to upgrade, not `new`/);
   assert.doesNotThrow(() => assertFlagsFor('upgrade', { accept: 'x', forget: 'y' }));
 });
+
+test('--print is allowed for configure and still refused for upgrade', () => {
+  assert.doesNotThrow(() => assertFlagsFor('configure', { print: true }));
+  assert.throws(() => assertFlagsFor('upgrade', { print: true }), /--print belongs to new or configure, not `upgrade`/);
+  assert.doesNotThrow(() => assertFlagsFor('new', { print: true }));
+});

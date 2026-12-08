@@ -6,7 +6,7 @@ import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { exists, listEntries, writeText } from '../fs.mjs';
 
-function nextSteps(answers, dir, initGit) {
+export function nextSteps(answers, dir, initGit) {
   const steps = [`cd ${basename(dir)}`];
   if (answers.layers?.docs) steps.push('node tools/check-docs.mjs');
   if (!initGit) steps.push('git init');

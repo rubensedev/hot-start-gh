@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runNew, runConfigure, runUpgrade } from '../src/index.mjs';
-import { withTempDir } from './helpers.mjs';
+import { exists, listFiles, withTempDir } from './helpers.mjs';
 
 const VERSION = '0.1.0';
 const silent = { log() {} };
@@ -105,5 +105,336 @@ test('configure keeps a forgotten path forgotten: no re-creation, and the ignore
     assert.equal(manifest.managed['docs/knowledge/writing-docs.md'], undefined, 'it is not managed again');
     assert.equal(result.created.includes('docs/knowledge/writing-docs.md'), false, 'it is not re-created');
     await assert.rejects(() => readFile(join(target, 'docs/knowledge/writing-docs.md'), 'utf8'), /ENOENT/);
+  });
+});
+
+// ---- #95: scripts of an existing package.json ----
+
+function recorder() {
+  const lines = [];
+  return { lines, log(line = '') { lines.push(line); } };
+}
+
+function nextSection(lines) {
+  const start = lines.findIndex((line) => line.trim() === 'next:');
+  assert.notEqual(start, -1, `the output has no next steps:\n${lines.join('\n')}`);
+  const steps = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.startsWith('  ')) break;
+    steps.push(line.slice(2));
+  }
+  return steps;
+}
+
+async function fixture(dir, scripts, extra = {}) {
+  const target = join(dir, 'existing');
+  await mkdir(target, { recursive: true });
+  await writeFile(join(target, 'package.json'), JSON.stringify({ name: 'existing', version: '1.0.0', scripts, ...extra }, null, 2));
+  return target;
+}
+
+const ALL_SCRIPTS = { start: 'node .', build: 'tsc', test: 'node --test', lint: 'eslint .' };
+
+test('configure detects the test, lint and build scripts of package.json and prints what it found', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    const out = recorder();
+
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out });
+
+    assert.equal(result.answers.testCommand, 'npm test');
+    assert.equal(result.answers.lintCommand, 'npm run lint');
+    assert.equal(result.answers.buildCommand, 'npm run build');
+    const checks = await readFile(join(target, '.github/workflows/checks.yml'), 'utf8');
+    assert.match(checks, /run: npm test\n/);
+    assert.match(checks, /run: npm run lint\n/);
+    assert.match(checks, /run: npm run build\n/);
+    const text = out.lines.join('\n');
+    assert.match(text, /detected: test -> npm test/);
+    assert.match(text, /detected: lint -> npm run lint/);
+    assert.match(text, /detected: build -> npm run build/);
+  });
+});
+
+test('detection uses the resolved package manager', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    const result = await runConfigure({ args: [target], flags: { yes: true, 'package-manager': 'pnpm' }, baseVersion: VERSION, out: silent });
+    assert.equal(result.answers.testCommand, 'pnpm test');
+    assert.equal(result.answers.lintCommand, 'pnpm run lint');
+  });
+});
+
+test('an explicit flag wins over detection, and the others are still detected', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    const result = await runConfigure({ args: [target], flags: { yes: true, 'test-command': 'node --test' }, baseVersion: VERSION, out: silent });
+    assert.equal(result.answers.testCommand, 'node --test');
+    assert.equal(result.answers.lintCommand, 'npm run lint');
+  });
+});
+
+test('a stored non-empty answer wins over detection', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    await runConfigure({ args: [target], flags: { yes: true, 'test-command': 'node --test' }, baseVersion: VERSION, out: silent });
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
+    assert.equal(result.answers.testCommand, 'node --test');
+  });
+});
+
+test('a stored empty answer does not block detection', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
+    const manifestPath = join(target, 'hot-start-gh.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    assert.equal(manifest.answers.testCommand, '', 'precondition: the first run stored an empty answer');
+    await writeFile(join(target, 'package.json'), JSON.stringify({ name: 'existing', scripts: ALL_SCRIPTS }));
+
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
+    assert.equal(result.answers.testCommand, 'npm test');
+  });
+});
+
+test('a package.json without those scripts detects nothing and prints nothing about it', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, { start: 'node .' });
+    const out = recorder();
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out });
+    assert.equal(result.answers.testCommand, '');
+    assert.equal(result.answers.lintCommand, '');
+    assert.equal(result.answers.buildCommand, '');
+    assert.equal(out.lines.some((line) => line.includes('detected:')), false);
+    const checks = await readFile(join(target, '.github/workflows/checks.yml'), 'utf8');
+    assert.doesNotMatch(checks, /npm test|npm run/);
+  });
+});
+
+test('packageManager none detects nothing', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    const result = await runConfigure({ args: [target], flags: { yes: true, 'package-manager': 'none' }, baseVersion: VERSION, out: silent });
+    assert.equal(result.answers.testCommand, '');
+    assert.equal(result.answers.lintCommand, '');
+  });
+});
+
+test('detection also feeds the questionnaire defaults', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, ALL_SCRIPTS);
+    const seen = {};
+    const ask = async (question, current) => {
+      seen[question.id] = current;
+      return current;
+    };
+    const result = await runConfigure({ args: [target], flags: {}, baseVersion: VERSION, out: silent, ask });
+    assert.equal(seen.testCommand, 'npm test');
+    assert.equal(result.answers.lintCommand, 'npm run lint');
+  });
+});
+
+test('configure still refuses a script that does not exist', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'bare');
+    await mkdir(target, { recursive: true });
+    await assert.rejects(
+      () => runConfigure({ args: [target], flags: { yes: true, 'test-command': 'npm run nope' }, baseVersion: VERSION, out: silent }),
+      /this project has no package.json, so these cannot work/,
+    );
+  });
+});
+
+// ---- #97: docs.yml travels with its checker ----
+
+async function runStepsExist(target) {
+  const files = await listFiles(target, '.github/workflows');
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const text = await readFile(join(target, file), 'utf8');
+    for (const match of text.matchAll(/run: node (\S+)/g)) {
+      assert.equal(await exists(target, match[1]), true, `${file} runs ${match[1]}, which does not exist`);
+    }
+  }
+}
+
+test('a foreign docs/index.md skips the corpus and docs.yml, and records neither', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    await mkdir(join(target, 'docs'), { recursive: true });
+    await writeFile(join(target, 'docs/index.md'), '# Mine\n');
+
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
+
+    const skipped = result.skipped.map((entry) => entry.path);
+    assert.ok(skipped.includes('tools/check-docs.mjs'));
+    assert.ok(skipped.includes('.github/workflows/docs.yml'));
+    assert.equal(await exists(target, '.github/workflows/docs.yml'), false);
+    const manifest = JSON.parse(await readFile(join(target, 'hot-start-gh.json'), 'utf8'));
+    assert.equal(manifest.managed['.github/workflows/docs.yml'], undefined);
+    assert.equal(manifest.managed['tools/check-docs.mjs'], undefined);
+    await runStepsExist(target);
+  });
+});
+
+test('editing a managed docs/index.md is not a router conflict', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    await writeFile(join(target, 'docs/index.md'), '# My own router\n');
+    await rm(join(target, 'docs/knowledge/writing-docs.md'));
+
+    const result = await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: silent });
+
+    assert.equal(result.skipped.some((entry) => entry.path === 'tools/check-docs.mjs'), false, 'the corpus is not skipped');
+    assert.equal(result.skipped.some((entry) => /corpus was skipped/.test(entry.reason)), false);
+    assert.ok(result.created.includes('docs/knowledge/writing-docs.md'));
+    await runStepsExist(target);
+  });
+});
+
+test('toggling a layer off then on after editing the managed router leaves no recorded-but-absent file', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    await writeFile(join(target, 'docs/index.md'), '# My own router\n');
+
+    await runConfigure({ args: [target], flags: { yes: true, 'layer-release': false }, baseVersion: VERSION, out: silent });
+    await rm(join(target, 'docs/knowledge/releases.md'), { force: true });
+    await runConfigure({ args: [target], flags: { yes: true, 'layer-release': true }, baseVersion: VERSION, out: silent });
+
+    const manifest = JSON.parse(await readFile(join(target, 'hot-start-gh.json'), 'utf8'));
+    for (const path of Object.keys(manifest.managed)) {
+      assert.equal(await exists(target, path), true, `${path} is recorded as managed but absent`);
+    }
+    assert.equal(await exists(target, 'docs/knowledge/releases.md'), true);
+    await runStepsExist(target);
+  });
+});
+
+// ---- #99: --print, next: and the --force preview ----
+
+async function snapshot(root) {
+  const files = await listFiles(root);
+  const entries = {};
+  for (const file of files) entries[file] = (await readFile(join(root, file))).toString('base64');
+  return entries;
+}
+
+test('configure --print writes nothing and lists create, identical and skip with counts', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    await writeFile(join(target, 'README.md'), '# Mine\n');
+    const before = await snapshot(target);
+    const out = recorder();
+
+    const result = await runConfigure({ args: [target], flags: { yes: true, print: true }, baseVersion: VERSION, out });
+
+    assert.deepEqual(await snapshot(target), before, 'the directory tree is untouched');
+    assert.equal(await exists(target, 'hot-start-gh.json'), false);
+    const text = out.lines.join('\n');
+    assert.match(text, /create .github\/workflows\/checks\.yml/);
+    assert.match(text, /skip README\.md/);
+    assert.match(text, /\d+ would be created, \d+ identical, \d+ would be skipped/);
+    assert.ok(result.created.length > 0);
+    assert.ok(result.skipped.some((entry) => entry.path === 'README.md'));
+    assert.equal(text.includes('next:'), false, 'a preview prints no next steps');
+  });
+});
+
+test('configure --print reports identical files', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const out = recorder();
+    const result = await runConfigure({ args: [target], flags: { yes: true, print: true }, baseVersion: VERSION, out });
+    assert.ok(result.identical.includes('tools/check-docs.mjs'));
+    assert.match(out.lines.join('\n'), /identical tools\/check-docs\.mjs/);
+  });
+});
+
+test('configure --print --force lists replace for differing files and still writes nothing', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    await writeFile(join(target, 'README.md'), '# Mine\n');
+    const before = await snapshot(target);
+    const out = recorder();
+
+    const result = await runConfigure({ args: [target], flags: { yes: true, print: true, force: true }, baseVersion: VERSION, out });
+
+    assert.deepEqual(await snapshot(target), before);
+    const text = out.lines.join('\n');
+    assert.match(text, /replace README\.md/);
+    assert.equal(/skip README\.md/.test(text), false);
+    assert.ok(result.overwritten.includes('README.md'));
+    assert.match(text, /\d+ would be replaced/);
+  });
+});
+
+test('a normal configure prints the same next: block as new, without git init', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    const out = recorder();
+    await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out });
+    const steps = nextSection(out.lines);
+    assert.ok(steps.includes('node tools/setup.mjs'), steps.join(' | '));
+    assert.ok(steps.includes('node tools/check-docs.mjs'));
+    assert.equal(steps.includes('git init'), false);
+
+    const without = recorder();
+    const other = join(dir, 'other');
+    await mkdir(other);
+    await runConfigure({ args: [other], flags: { yes: true, 'layer-project': false }, baseVersion: VERSION, out: without });
+    const individual = nextSection(without.lines);
+    assert.equal(individual.includes('node tools/setup.mjs'), false);
+    assert.ok(individual.includes('node tools/apply-labels.mjs'));
+  });
+});
+
+test('a configure that skips files hints at --print --force', async () => {
+  await withTempDir(async (dir) => {
+    const target = await fixture(dir, {});
+    await writeFile(join(target, 'README.md'), '# Mine\n');
+    const out = recorder();
+    await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out });
+    assert.match(out.lines.join('\n'), /--print --force/);
+  });
+});
+
+test('configure never plans, skips, records or replaces a package.json the project already owns', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'app');
+    const own = '{\n  "name": "app",\n  "scripts": { "test": "ng test" }\n}\n';
+    await mkdir(target, { recursive: true });
+    await writeFile(join(target, 'package.json'), own);
+    const lines = [];
+
+    const preview = await runConfigure({
+      args: [target],
+      flags: { yes: true, print: true, force: true },
+      baseVersion: VERSION,
+      out: { log: (line = '') => lines.push(line) },
+    });
+    assert.equal(lines.join('\n').includes('package.json'), false, 'the preview of --force does not offer to replace it');
+    assert.equal(preview.written?.length ?? 0, 0);
+
+    const result = await runConfigure({ args: [target], flags: { yes: true, force: true }, baseVersion: VERSION, out: silent });
+    assert.equal(await readFile(join(target, 'package.json'), 'utf8'), own, 'even --force leaves the project package.json alone');
+    assert.equal(result.skipped.some((entry) => entry.path === 'package.json'), false, 'it is not reported as skipped');
+    assert.equal(result.manifest.managed['package.json'], undefined, 'it is not recorded as managed');
+  });
+});
+
+test('configure next steps are for an adopted project: no cd into it and no initial commit', async () => {
+  await withTempDir(async (dir) => {
+    const target = join(dir, 'app');
+    await mkdir(target, { recursive: true });
+    await writeFile(join(target, 'package.json'), '{ "name": "app" }\n');
+    const lines = [];
+
+    await runConfigure({ args: [target], flags: { yes: true }, baseVersion: VERSION, out: { log: (line = '') => lines.push(line) } });
+
+    const text = lines.join('\n');
+    assert.match(text, /node tools\/setup\.mjs/);
+    assert.equal(/^\s+cd /m.test(text), false, 'the project is already where the user is working');
+    assert.equal(/initial commit/.test(text), false, 'an adopted project already has history');
+    assert.equal(/git init/.test(text), false);
   });
 });
