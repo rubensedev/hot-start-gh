@@ -810,6 +810,25 @@ test('the Project document renders its field options from the configured levels'
   assert.match(doc, /`priority:urgent` and `priority:normal`/, 'the contradiction example names configured levels');
 });
 
+test('the sync job recreates a missing integration branch instead of failing on it', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+
+  assert.match(workflow, /branches\/next/, 'the job looks for the integration branch before opening a pull request');
+  assert.match(workflow, /git\/refs/, 'and creates it when it is gone');
+  assert.match(workflow, /ref=refs\/heads\/next/, 'under the integration name');
+  assert.match(workflow, /git\/ref\/heads\/trunk/, 'from the head of the production branch');
+  assert.ok(
+    workflow.indexOf('git/refs') < workflow.indexOf('gh pr create'),
+    'recreation happens first: a pull request needs both branches to exist',
+  );
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /delete_branch_on_merge/, 'the release doc names the risk that deletes the integration branch');
+});
+
 test('a scaffold with a package manager writes the package.json its install step and release type need', () => {
   const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
   const checks = built.files.get('.github/workflows/checks.yml');

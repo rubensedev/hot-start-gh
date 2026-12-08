@@ -46,6 +46,16 @@ jobs:
           set -euo pipefail
           # No checkout: pass --repo so gh does not need a local .git.
           repo="${GITHUB_REPOSITORY}"
+          # Merging {{integrationBranch}} into {{defaultBranch}} deletes the head
+          # branch when `delete_branch_on_merge` is on and the branch is not
+          # protected. Recreate it from {{defaultBranch}}: that head already holds
+          # every commit, so there is nothing left to sync.
+          if ! gh api "repos/${repo}/branches/{{integrationBranch}}" --silent 2>/dev/null; then
+            sha="$(gh api "repos/${repo}/git/ref/heads/{{defaultBranch}}" --jq .object.sha)"
+            gh api -X POST "repos/${repo}/git/refs" -f ref=refs/heads/{{integrationBranch}} -f sha="${sha}"
+            echo "{{integrationBranch}} was missing; recreated it from {{defaultBranch}} at ${sha}"
+            exit 0
+          fi
           existing="$(gh pr list --repo "${repo}" --base '{{integrationBranch}}' --head '{{defaultBranch}}' --state open --json number --jq '.[0].number // empty')"
           if [ -n "$existing" ]; then
             echo "Sync pull request #${existing} already open"

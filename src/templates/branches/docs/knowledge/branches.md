@@ -35,6 +35,10 @@ Remote branches delete themselves: the repository setting
 `delete_branch_on_merge` removes the head branch as soon as its pull request
 merges. That is GitHub's job, and no script here is needed for it.
 
+The release merge has `{{integrationBranch}}` as its head, so it would be deleted
+too unless it is protected. [releases.md](releases.md) explains the guard and
+what the release workflow does when that guard is missing.
+
 Closing keywords link a pull request to its issue only when the base is the
 repository **default** branch. When production stays the default and work
 integrates elsewhere, `.github/workflows/link-pull-requests.yml` and

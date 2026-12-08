@@ -511,3 +511,63 @@ test('every generated tool keeps its help and rejects unknown arguments without 
     });
   }
 });
+
+async function withToolModule(relPath, run) {
+  const dir = await mkdtemp(join(tmpdir(), 'hot-start-gh-gh-tool-'));
+  try {
+    const file = join(dir, 'tool.mjs');
+    await writeFile(file, generatedTool(relPath), 'utf8');
+    return await run(await import(pathToFileURL(file).href));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('setup-branches hands the JSON body to gh api on stdin with --input -', async () => {
+  await withToolModule('tools/setup-branches.mjs', (tool) => {
+    assert.equal(typeof tool.gh, 'function', 'the real backend is exported so its argv can be observed');
+    const seen = [];
+    const spawn = (command, args, options) => {
+      seen.push({ command, args, options });
+      return { status: 0, stdout: '{}', stderr: '' };
+    };
+    const body = { ref: 'refs/heads/develop', sha: 'abc123' };
+
+    const withBody = tool.gh(['api', '-X', 'POST', 'repos/o/r/git/refs'], body, spawn);
+    const withoutBody = tool.gh(['api', 'repos/o/r/branches/develop'], null, spawn);
+
+    assert.equal(withBody.ok, true);
+    assert.equal(seen[0].options.input, JSON.stringify(body), 'the body travels on stdin');
+    assert.deepEqual(seen[0].args.slice(-2), ['--input', '-'], 'gh api reads stdin only when told to');
+    assert.equal(withoutBody.ok, true);
+    assert.equal(seen[1].args.includes('--input'), false, 'a call without a body asks for no stdin');
+    assert.equal(seen[1].options.input, undefined);
+  });
+});
+
+test('setup-branches --check exits 2 when only the integration branch is unprotected', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const protectedSettings = {
+      allow_force_pushes: { enabled: false },
+      allow_deletions: { enabled: false },
+      required_pull_request_reviews: { required_approving_review_count: 0 },
+    };
+    const gh = fakeGh((args) => {
+      if (args[0] === 'repo') {
+        return ok({ owner: { login: 'rubensedev' }, name: 'demo', defaultBranchRef: { name: answers.defaultBranch } });
+      }
+      const path = String(args[1] ?? '');
+      if (path.endsWith(`/branches/${answers.integrationBranch}/protection`)) return failed('HTTP 404');
+      if (path.endsWith('/protection')) return ok(protectedSettings);
+      if (args[0] === 'api' && args[1] === 'repos/rubensedev/demo') return ok('true');
+      return ok('');
+    });
+
+    const code = main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 2, 'one unprotected long-lived branch is enough to fail a check');
+    assert.match(out.text(), new RegExp(`protection on ${answers.integrationBranch} differs or is missing`));
+  });
+});
