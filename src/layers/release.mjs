@@ -21,15 +21,16 @@ export function build({ answers, add }) {
   );
   add('release', '.release-please-manifest.json', template('.release-please-manifest.json'));
   add('release', 'tools/setup-actions.mjs', template('tools/setup-actions.mjs'));
+  // npm Trusted Publisher only applies when the project is a Node package. The
+  // publish job is part of this workflow, not a workflow of its own: a release
+  // created with GITHUB_TOKEN cannot trigger `on: release`.
+  const publishJob = vars.releaseType === 'node' ? template('fragments/publish-job.yml') : '';
   add(
     'release',
     '.github/workflows/release.yml',
-    render(template('.github/workflows/release.yml'), vars, { file: '.github/workflows/release.yml' }),
+    render(`${template('.github/workflows/release.yml').replace(/\n+$/, '\n')}${publishJob}`, vars, {
+      file: '.github/workflows/release.yml',
+    }),
   );
   add('release', 'docs/knowledge/releases.md', render(template('docs/knowledge/releases.md'), vars, { file: 'docs/knowledge/releases.md' }));
-
-  // npm Trusted Publisher only applies when the project is a Node package.
-  if (vars.releaseType === 'node') {
-    add('release', '.github/workflows/publish.yml', template('.github/workflows/publish.yml'));
-  }
 }

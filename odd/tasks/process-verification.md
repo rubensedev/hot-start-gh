@@ -12,15 +12,18 @@ Branch `fix/102-83-89-76-process` from `develop`. Delivery: one PR per concern i
 
 ## Tasks
 
-- **T1** — #102: AGENTS rule, `check-issues` report, `triage.md`, tests. (S1) · route: gentle-ai-worker · status: pending · commit:
-- **T2** — #89: `tools/e2e.mjs`, `npm run e2e`, static workflow test, docs. (S3, S5c) · route: gentle-ai-worker (parallel with T1: disjoint surfaces) · status: pending · commit:
-- **T3** — #83: `--check` looks at the board without `--sync`. (S2) · route: inline (small) · status: pending · commit:
-- **T4** — #76: publish job in `release.yml`, remove `publish.yml`, docs, tests, repo and scaffold. (S4, S5a, S5b) · route: inline, then independent gentle-ai-verify (Risk item 5) · status: pending · commit:
-- **T5** — Retarget Trusted Publisher on npmjs.com to `release.yml` (browser). (S4) · route: parent with ego-browser, after T4 is merged · status: pending
-- **T6** — Run the e2e once on a public throwaway repo; reconcile; PR(s). (S3) · route: inline · status: pending
+- **T1** — #102: AGENTS rule, `check-issues` report, `triage.md`, tests. (S1) · route: gentle-ai-worker · status: done · commit: ef13cc5
+- **T2** — #89: `tools/e2e.mjs`, `npm run e2e`, static workflow test, docs. (S3, S5c) · route: gentle-ai-worker (parallel with T1: disjoint surfaces) · status: done · commit: c3e81d4 · evidence: e2e run 3 passed on a real public repository
+- **T3** — #83: `--check` looks at the board without `--sync`. (S2) · route: inline (small) · status: done · commit: 36f92d6
+- **T4** — #76: publish job in `release.yml`, remove `publish.yml`, docs, tests, repo and scaffold. (S4, S5a, S5b) · route: inline, then independent gentle-ai-verify (Risk item 5) · status: done · commit: 26f62c4 and 9461c4d
+- **T5** — Retarget Trusted Publisher on npmjs.com to `release.yml` (browser). (S4) · route: parent with ego-browser, after T4 is merged · status: pending (after the merge)
+- **T6** — Run the e2e once on a public throwaway repo; reconcile; PR(s). (S3) · route: inline · status: done · evidence: e2e run 3, all 10 steps PASS
 
 ## Log
 
 - **L1** (verbatim): «Lote 5: proceso y verificación (P2) 13. #102: regla de labels al crear issues. Es independiente y puede hacerse antes si quieres que los issues nuevos nazcan completos desde ya. 14. #83: setup-project --check ignora issues fuera del tablero. 15. #89: smoke test e2e. Va después de los lotes 1 a 3, para que su primera ejecución valide los arreglos y no falle por defectos ya conocidos. 16. #76: publicación npm por OIDC. Solo se puede comprobar en la próxima release real.»
 - **L2** — Approval recorded: `node tools/approve-issue.mjs 102 83 89 76 --instruction "Lote 5: proceso y verificación (P2) — #102, #83, #89 y #76"`.
 - **L3** (verbatim): «Haz la acción que me has recomendado, si lo necesitas puedes usar ego browser para hacer las modificaciones en npmjs» (#76) and «Escribirlo y ejecutarlo en un repo público temporal» (#89).
+- **L4** — Writers: #102 (task mxekrgjx, after approving `src/layers/agents.mjs` as a surface for the layer-conditional rule) and #89 (task mxekpdcv) in parallel with disjoint files; #83 and #76 inline. Independent verification of #76 (task mxekt871, Risk item 5): pass-with-findings; applied A2 (skip with a message when there is no package.json) and A3 (upgraders must retarget their Trusted Publisher); not applied: stale hashes in this repository's `hot-start-gh.json` (no tool reads them) and a test that this repository's `release.yml` equals the render of its manifest answers.
+- **L5** — Real e2e runs (user chose a public temporary repository; the token has no `delete_repo`, so `--keep`): run 1 stopped in preflight by design; run 2 passed 8 steps and FAILED the release step: the first release was `v1.0.0` although `bump-minor-pre-major` was set, because release-please does not count the `0.0.0` manifest entry as a release (issue #81 had not been fixed by the config key alone); fixed with `initial-version: 0.1.0` (commit 9461c4d, RED test first) and the script now fails at once on a different first release; run 3: ALL 10 steps PASS, including `Release v0.1.0`, the sync PR and job, `develop` surviving, protection on both branches, and the `publish to npm` job running automatically inside `release.yml` (skipped for a private package; success on the second release run of run 2). Repositories left for the user to delete: `rubensedev/hot-start-gh-e2e-20261208105817` and `rubensedev/hot-start-gh-e2e-20261208112847`.
+- **L6** — Not verified: the real npm OIDC publish (needs a real publishable package and the Trusted Publisher retargeted to `release.yml`); workflows on bot-created PRs stay `action_required` on a public repository (observed, outside this batch).

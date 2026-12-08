@@ -4,7 +4,8 @@
   "bump-minor-pre-major": true,
   "packages": {
     ".": {
-      "include-component-in-tag": false
+      "include-component-in-tag": false,
+      "initial-version": "0.1.0"
     }
   },
   "changelog-sections": [
