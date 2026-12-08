@@ -827,6 +827,7 @@ test('the sync job recreates a missing integration branch instead of failing on 
 
   const doc = generated.files.get('docs/knowledge/releases.md');
   assert.match(doc, /delete_branch_on_merge/, 'the release doc names the risk that deletes the integration branch');
+});
 
 test('a scaffold with a package manager writes the package.json its install step and release type need', () => {
   const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
