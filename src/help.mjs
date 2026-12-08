@@ -72,7 +72,7 @@ export function buildHelp({ version, questions = QUESTIONS } = {}) {
     sections.push(
       [
         'Yes/no answers (--x sets it, --no-x clears it; --x=true and --x=false also work)',
-        ...booleans.map((question) => `  --${question.flag} / --no-${question.flag}`.padEnd(COLUMN + 2) + `${question.prompt}`),
+        ...booleans.map((question) => `  ${pad(`--${question.flag} / --no-${question.flag}`)}${question.prompt}`),
       ].join('\n') + '\n',
     );
   }

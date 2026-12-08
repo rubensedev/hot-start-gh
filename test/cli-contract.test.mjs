@@ -206,3 +206,19 @@ test('--help prints the full help on stdout and no command still prints it', () 
   assert.equal(bare.status, 0);
   assert.equal(bare.stdout, help.stdout);
 });
+
+test('--require-issue takes a literal true/false token as its value', async () => {
+  await withTempDir(async (dir) => {
+    const result = cli(['configure', dir, '--yes', '--name', 'demo', '--require-issue', 'false']);
+    assert.equal(result.status, 0, result.stderr);
+    const manifest = JSON.parse(await readFile(join(dir, 'hot-start-gh.json'), 'utf8'));
+    assert.equal(manifest.answers.requireIssueReference, false);
+  });
+});
+
+test('every confirm flag row is separated from its prompt by a space', () => {
+  const help = buildHelp({ version: '0.5.0' });
+  for (const q of QUESTIONS.filter((x) => !x.layer && x.type === 'confirm')) {
+    assert.ok(!help.includes(`--no-${q.flag}${q.prompt}`), `--no-${q.flag} runs into its prompt`);
+  }
+});
