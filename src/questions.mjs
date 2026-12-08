@@ -273,6 +273,22 @@ export const QUESTIONS = [
   },
 ];
 
+const LEGACY_LAYER_KEY = /^layer:/;
+
+/** Whether answers still carry the `layer:<id>` copies older versions wrote. */
+export function hasLegacyLayerKeys(answers = {}) {
+  return Object.keys(answers).some((key) => LEGACY_LAYER_KEY.test(key));
+}
+
+/**
+ * A layer toggle lives once, in `answers.layers.<id>`. Manifests written by
+ * older versions also hold a `layer:<id>` copy, which could disagree with it
+ * (#87); `layers` wins, so the copies are dropped.
+ */
+export function stripLegacyLayerKeys(answers = {}) {
+  return Object.fromEntries(Object.entries(answers).filter(([key]) => !LEGACY_LAYER_KEY.test(key)));
+}
+
 export function layerDefaults() {
   return Object.fromEntries(LAYERS.map((layer) => [layer.id, true]));
 }
@@ -286,7 +302,7 @@ export function visibleQuestions(answers) {
  * both produce a complete answer set.
  */
 export function resolveDefaults(answers = {}) {
-  const resolved = { ...answers };
+  const resolved = stripLegacyLayerKeys(answers);
   if (!resolved.layers) {
     resolved.layers = layerDefaults();
   } else {
@@ -294,7 +310,7 @@ export function resolveDefaults(answers = {}) {
   }
   for (let pass = 0; pass < 3; pass += 1) {
     for (const question of visibleQuestions(resolved)) {
-      if (resolved[question.id] !== undefined) continue;
+      if (question.layer || resolved[question.id] !== undefined) continue;
       const fallback = typeof question.default === 'function' ? question.default(resolved) : question.default;
       if (fallback === undefined) continue;
       resolved[question.id] = fallback;
@@ -325,13 +341,14 @@ export async function askAnswers({ given = {}, defaults = {}, ask }) {
       // start: turning a layer off must remove its questions from this run.
       const visible = typeof question.when === 'function' ? question.when(resolved) : true;
       if (!visible || answered.has(question.id)) continue;
-      const current = resolved[question.id];
+      const current = question.layer ? resolved.layers[question.layer] : resolved[question.id];
       const value = await ask(question, current);
       answered.add(question.id);
       if (value === undefined) continue;
-      resolved[question.id] = value;
       if (question.layer) {
         resolved.layers = { ...resolved.layers, [question.layer]: value };
+      } else {
+        resolved[question.id] = value;
       }
       askedSomething = true;
     }
