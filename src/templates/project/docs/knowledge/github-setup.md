@@ -1,6 +1,6 @@
 # GitHub setup
 
-The repository relies on four scripts and two browser steps. Prefer the single
+The repository relies on five scripts and two browser steps. Prefer the single
 orchestrator when the scripts are present together; otherwise run them in the
 order below, once per repository, from a clone with `gh` authenticated. Every
 script is idempotent: running it again reports what already holds and changes
@@ -9,7 +9,7 @@ nothing, so a half-finished setup is resumed by starting again at step 1.
 ## One command
 
 ```bash
-node tools/setup.mjs           # hooks → labels → project --sync → branches
+node tools/setup.mjs           # hooks → labels → project --sync → branches → actions
 node tools/setup.mjs --check   # report only; exit 2 when anything is pending
 ```
 
@@ -28,6 +28,7 @@ orchestrator cannot click them.
 | 5 | Store the project token, or accept the catch-up | a human creates the token; `gh secret set` stores it |
 | 6 | Sync the new issues while auto-add is off | `node tools/setup-project.mjs --sync` |
 | 7 | Create the integration branch and protect both | `node tools/setup-branches.mjs` |
+| 8 | Let GitHub Actions open the release pull request (release layer) | `node tools/setup-actions.mjs` |
 
 ## 1. Install the git hooks
 
@@ -150,6 +151,18 @@ Creates the integration branch, protects it and the default branch, and enables
 delete-branch-on-merge. It needs `gh` authenticated with the `repo` scope and
 admin on the repository.
 
+## 8. Let GitHub Actions open the release pull request
+
+```bash
+node tools/setup-actions.mjs
+```
+
+Enables "Allow GitHub Actions to create and approve pull requests" and leaves the
+workflow token's default permissions as they were. Without it release-please
+writes its branch and then fails to open the release pull request. Only present
+when the release layer is on; an organization policy can forbid the setting, and
+the script then names where to change it by hand.
+
 ## Checking the result
 
 ```bash
@@ -158,6 +171,7 @@ node tools/setup-hooks.mjs --check     # exits 2 when core.hooksPath is wrong
 node tools/apply-labels.mjs --check    # exits 2 when a taxonomy label is missing
 node tools/setup-project.mjs --check   # exits 2 when a field or a board item is missing
 node tools/setup-branches.mjs --check  # exits 2 when a branch or a protection is missing
+node tools/setup-actions.mjs --check   # exits 2 when Actions cannot open pull requests
 ```
 
 `--check` reports the scripted GitHub-layer state. It says nothing about a
