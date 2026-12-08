@@ -859,3 +859,17 @@ test('the package.json is written even when only one of CI and release is enable
   assert.ok(releaseOnly.files.has('package.json'));
   assert.equal(neither.files.has('package.json'), false, 'nothing consumes it');
 });
+
+test('the sync job recreates the integration branch only on a 404, and fails loudly on any other error', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  const probe = workflow.indexOf('branches/next');
+  const create = workflow.indexOf('git/refs');
+  const block = workflow.slice(probe, create);
+
+  assert.match(block, /HTTP 404/, 'only a not-found answer means the branch is gone');
+  assert.match(block, /exit 1/, 'a rate limit or a permission error stops the job instead of being read as a missing branch');
+  assert.ok(probe !== -1 && create > probe, 'the probe comes before the creation');
+});
