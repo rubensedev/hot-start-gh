@@ -9,8 +9,10 @@ Semantic Versioning, `MAJOR.MINOR.PATCH`.
 
 The release config sets `bump-minor-pre-major`, so while the version is below
 `1.0.0` a breaking change bumps the minor, not the major. The manifest starts at
-`0.0.0`, so the first release is `0.1.0` after a `feat` commit. Reaching
-`1.0.0` is a decision: release it with a `Release-As: 1.0.0` footer.
+`0.0.0`, which release-please does not count as a release: the first release
+would be `1.0.0` by default, so the config pins it with `initial-version`, and
+the first release is `0.1.0`. Reaching `1.0.0` is a decision: release it with a
+`Release-As: 1.0.0` footer.
 - `PATCH` for fixes, `MINOR` for behaviour added backwards-compatibly, `MAJOR` for a break someone else will feel.
 
 The version is never edited by hand. It is the output of the release process.

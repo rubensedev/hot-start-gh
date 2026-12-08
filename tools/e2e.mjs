@@ -413,8 +413,12 @@ const IMPLEMENTATIONS = {
     evidence.push(`release-please PR #${pr.number}`);
     gh(ctx, 'gh pr merge', ['pr', 'merge', String(pr.number), '--repo', ctx.full, '--merge']);
     await waitFor(ctx, 'Release v0.1.0', () => {
-      const view = ctx.run('gh', ['release', 'view', 'v0.1.0', '--repo', ctx.full, '--json', 'tagName']);
-      return view.ok ? { done: true, value: true, last: 'published' } : { done: false, last: detail(view) };
+      const listed = ctx.run('gh', ['release', 'list', '--repo', ctx.full, '--json', 'tagName']);
+      const tags = parseJson(listed.stdout, []).map((release) => release.tagName);
+      if (tags.includes('v0.1.0')) return { done: true, value: true, last: 'published' };
+      // A different first release will not turn into v0.1.0 by waiting.
+      if (tags.length) fail(`the first release is ${tags.join(', ')}, expected v0.1.0 (the release config must start below 1.0.0)`);
+      return { done: false, last: tags.length ? tags.join(', ') : 'no release yet' };
     });
     evidence.push('Release v0.1.0 exists');
     const second = await waitForRun(ctx, 'release', headSha(ctx, 'main'));

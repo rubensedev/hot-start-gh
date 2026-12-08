@@ -898,6 +898,11 @@ test('the first release starts below 1.0.0, as the release policy promises', () 
   assert.equal(manifest['.'], '0.0.0');
   assert.equal(config['bump-minor-pre-major'], true, 'a breaking change before 1.0.0 bumps the minor, never the major');
   assert.equal(config['bump-patch-for-minor-pre-major'], undefined, 'a feature still bumps the minor');
+  assert.equal(
+    config.packages['.']['initial-version'],
+    '0.1.0',
+    'release-please does not count the 0.0.0 manifest entry as a release, so without this the first release is 1.0.0 (observed on a real repository)',
+  );
 
   const doc = built.files.get('docs/knowledge/releases.md');
   assert.match(doc, /first release is `0\.1\.0`/, 'the release doc states what the first release will be');
