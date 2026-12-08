@@ -101,6 +101,23 @@ function parseJson(text, fallback) {
   }
 }
 
+// GitHub does not offer branch protection on private repositories of a free
+// account. That is a property of the plan, not a missing permission, so it is
+// reported on its own instead of with the admin hint.
+const PLAN_LIMIT = /upgrade to github pro|make this repository public/i;
+
+function isPlanLimit(detail) {
+  return PLAN_LIMIT.test(String(detail ?? ''));
+}
+
+function planLimitation(branch) {
+  return (
+    `limitation: branch protection is not available for ${branch}: GitHub does not offer it for private repositories on a free plan.\n` +
+    '  options: make the repository public, upgrade the plan, or accept it. Without protection a merge can delete the integration branch;\n' +
+    '  the release workflow recreates it from the default branch.\n'
+  );
+}
+
 function permissionHint(detail) {
   if (/403|forbidden|admin/i.test(detail)) {
     return 'hint: branch protection needs admin on the repository and a token with the repo scope.';
@@ -137,6 +154,7 @@ export function main({ argv = process.argv.slice(2), gh: ghBackend = gh, out = p
 function run(options, ctx) {
   const { gh, out } = ctx;
   const pending = [];
+  const limitations = [];
 
   const view = gh(['repo', 'view', '--json', 'owner,name,defaultBranchRef']);
   if (!view.ok) fail(ctx, 'cannot read the repository', view.stderr || view.error);
@@ -189,6 +207,11 @@ function run(options, ctx) {
   // 3. Protection on both long-lived branches.
   for (const branch of branches) {
     const current = gh(['api', `${repoPath}/branches/${branch}/protection`]);
+    if (!current.ok && isPlanLimit(current.stderr || current.error)) {
+      limitations.push(branch);
+      out.write(planLimitation(branch));
+      continue;
+    }
     const settings = current.ok ? parseJson(current.stdout, {}) : null;
     const satisfied =
       settings !== null &&
@@ -205,13 +228,19 @@ function run(options, ctx) {
     if (options.check) continue;
 
     const applied = gh(['api', '-X', 'PUT', `${repoPath}/branches/${branch}/protection`], PROTECTION);
+    if (!applied.ok && isPlanLimit(applied.stderr || applied.error)) {
+      limitations.push(branch);
+      pending.pop();
+      out.write(planLimitation(branch));
+      continue;
+    }
     if (!applied.ok) fail(ctx, `cannot protect ${branch}`, applied.stderr || applied.error);
     out.write(`protection: ${branch} requires a pull request, forbids force-push and deletion\n`);
   }
 
   if (options.check) {
     if (pending.length === 0) {
-      out.write('branches: up to date\n');
+      out.write(limitations.length ? 'branches: up to date, with a known limitation\n' : 'branches: up to date\n');
       return 0;
     }
     for (const item of pending) out.write(`pending: ${item}\n`);
@@ -219,7 +248,7 @@ function run(options, ctx) {
     return 2;
   }
 
-  out.write('branches: setup complete\n');
+  out.write(limitations.length ? 'branches: setup complete, with a known limitation (see above)\n' : 'branches: setup complete\n');
   return 0;
 }
 

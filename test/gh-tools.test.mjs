@@ -380,6 +380,7 @@ test('setup runs project with --sync and exits 0 when every step succeeds', asyn
         ['apply-labels.mjs'],
         ['setup-project.mjs', '--sync'],
         ['setup-branches.mjs'],
+        ['setup-actions.mjs'],
       ],
     );
   });
@@ -569,5 +570,142 @@ test('setup-branches --check exits 2 when only the integration branch is unprote
 
     assert.equal(code, 2, 'one unprotected long-lived branch is enough to fail a check');
     assert.match(out.text(), new RegExp(`protection on ${answers.integrationBranch} differs or is missing`));
+  });
+});
+
+const PLAN_LIMIT = 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)';
+
+function planLimitedGh({ onProtection }) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') {
+      return ok({ owner: { login: 'rubensedev' }, name: 'demo', defaultBranchRef: { name: answers.defaultBranch } });
+    }
+    if (args.some((arg) => String(arg).endsWith('/protection'))) return onProtection(args);
+    if (args[0] === 'api' && args[1] === 'repos/rubensedev/demo') return ok('true');
+    return ok('');
+  });
+}
+
+test('setup-branches reports a plan limit as a known limitation, not as pending work, under --check', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({ onProtection: () => failed(PLAN_LIMIT) });
+
+    const code = main({ argv: ['--check', '--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 0, 'nothing a script could fix is pending');
+    assert.match(out.text(), /limitation: .*branch protection is not available/i);
+    assert.match(out.text(), /free plan/i);
+    assert.match(out.text(), /make the repository public/i, 'the options are named');
+    assert.equal(/pending:/.test(out.text()), false);
+    assert.equal(/token with the repo scope/.test(err.text() + out.text()), false, 'the permission hint does not apply');
+  });
+});
+
+test('setup-branches keeps going and exits 0 when applying protection hits the plan limit', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({
+      onProtection: (args) => (args.includes('PUT') ? failed(PLAN_LIMIT) : failed('HTTP 404')),
+    });
+
+    const code = main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 0);
+    assert.equal(err.text(), '', 'a plan limit is not an error');
+    assert.match(out.text(), /limitation: .*branch protection is not available/i);
+    assert.match(out.text(), /branches: setup complete/);
+    assert.match(out.text(), /known limitation/i, 'the closing line does not claim a clean setup');
+  });
+});
+
+test('setup-branches still fails with the permission hint on a real 403', async () => {
+  await withTool('tools/setup-branches.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = planLimitedGh({
+      onProtection: (args) => (args.includes('PUT') ? failed('gh: Must have admin rights to Repository. (HTTP 403)') : failed('HTTP 404')),
+    });
+
+    const code = main({ argv: ['--owner', 'rubensedev', '--repo', 'demo'], gh, out, err });
+
+    assert.equal(code, 1);
+    assert.match(err.text(), /cannot protect/);
+    assert.match(err.text(), /admin on the repository/);
+  });
+});
+
+const actionsPermissions = (overrides = {}) => ({
+  default_workflow_permissions: 'read',
+  can_approve_pull_request_reviews: false,
+  ...overrides,
+});
+
+function actionsGh({ current, put = ok('') } = {}) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev' }, name: 'demo' });
+    if (args.includes('-X')) return put;
+    return current ?? ok(actionsPermissions());
+  });
+}
+
+test('setup-actions --check exits 2 and writes nothing while Actions cannot open pull requests', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = actionsGh();
+
+    const code = main({ argv: ['--check'], gh, out, err });
+
+    assert.equal(code, 2);
+    assert.match(out.text(), /pending: GitHub Actions cannot create pull requests/);
+    assert.equal(gh.calls.some((call) => call.args.includes('-X')), false, 'a check never changes anything');
+  });
+});
+
+test('setup-actions enables the permission and keeps the workflow token permissions it found', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = actionsGh({ current: ok(actionsPermissions({ default_workflow_permissions: 'write' })) });
+
+    const code = main({ argv: [], gh, out, err });
+
+    assert.equal(code, 0);
+    const put = gh.calls.find((call) => call.args.includes('-X'));
+    assert.ok(put, 'the permission is written');
+    assert.deepEqual(put.args.slice(0, 3), ['api', '-X', 'PUT']);
+    assert.ok(put.args.includes('repos/rubensedev/demo/actions/permissions/workflow'));
+    assert.ok(put.args.includes('default_workflow_permissions=write'), 'the existing default is not changed');
+    assert.ok(put.args.includes('can_approve_pull_request_reviews=true'));
+  });
+});
+
+test('setup-actions changes nothing when the permission already holds', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    const out = capture();
+    const gh = actionsGh({ current: ok(actionsPermissions({ can_approve_pull_request_reviews: true })) });
+
+    assert.equal(main({ argv: ['--check'], gh, out, err: capture() }), 0);
+    assert.equal(main({ argv: [], gh, out, err: capture() }), 0);
+    assert.equal(gh.calls.some((call) => call.args.includes('-X')), false);
+    assert.match(out.text(), /already allowed/);
+  });
+});
+
+test('setup-actions names the setting to change by hand when an organization policy refuses it', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    const out = capture();
+    const err = capture();
+    const gh = actionsGh({ put: failed('gh: Actions policy is controlled by the organization (HTTP 409)') });
+
+    const code = main({ argv: [], gh, out, err });
+
+    assert.equal(code, 1);
+    assert.match(err.text(), /cannot allow GitHub Actions to create pull requests/);
+    assert.match(err.text(), /organization/i);
+    assert.match(err.text(), /Settings → Actions → General/);
   });
 });
