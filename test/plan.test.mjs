@@ -950,3 +950,13 @@ test('README, AGENTS and CONTRIBUTING tell how to upgrade with a pinned version,
     assert.equal(/\{\{\w+\}\}/.test(text), false, `${path} leaves no placeholder`);
   }
 });
+
+test('the branch protection docs describe the admin bypass the code really allows', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const tool = built.files.get('tools/setup-branches.mjs');
+  const doc = built.files.get('docs/knowledge/branches.md');
+
+  assert.match(tool, /enforce_admins: false/, 'the protection the script applies lets administrators bypass it');
+  assert.equal(/Admins are not exempt/.test(doc), false, 'the doc must not promise what enforce_admins: false does not deliver');
+  assert.match(doc, /\*\*Admins can bypass it\.\*\*/, 'the doc says plainly that a repository admin can bypass the protection');
+});

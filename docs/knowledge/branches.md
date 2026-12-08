@@ -80,9 +80,13 @@ What the protection says, and why:
 - **Zero approving reviews are required.** A solo maintainer is not locked out;
   a team can raise the number in the repository settings.
 - **Force-push and deletion are refused.** Published history stays published.
-- **Admins are not exempt.** Protection you can ignore is documentation, not a
-  control — but a repository owner can still lift it deliberately, which is the
-  difference between a guardrail and a trap.
+- **Admins can bypass it.** The protection is applied with `enforce_admins:
+  false`, so a repository administrator can still push straight to a protected
+  branch or merge without the pull request. That is deliberate: a solo maintainer
+  is never locked out of their own repository, and the guardrail is for everyone
+  else and for accidents, not a control against the administrator. A team that
+  wants the rule to bind admins too turns on "Do not allow bypassing the above
+  settings" in the branch protection rule, which `--check` does not report.
 
 ## When the two cleanups meet
 
