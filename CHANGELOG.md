@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.1](https://github.com/rubensedev/hot-start-gh/compare/v0.6.0...v0.6.1) (2026-12-08)
+
+
+### Chores
+
+* **ci:** move the workflows to actions that run on Node 24 ([#133](https://github.com/rubensedev/hot-start-gh/issues/133)) ([#134](https://github.com/rubensedev/hot-start-gh/issues/134)) ([1bc77c1](https://github.com/rubensedev/hot-start-gh/commit/1bc77c1183a507fc18069a82ec2d6f002d9f14cc))
+* **dogfood:** regenerate the repository from its own generator [no-issue] ([#135](https://github.com/rubensedev/hot-start-gh/issues/135)) ([9b5a424](https://github.com/rubensedev/hot-start-gh/commit/9b5a4242d3e38f9700459aeace176f8ed9521178))
+* release train [no-issue] ([c745104](https://github.com/rubensedev/hot-start-gh/commit/c745104d5e9702ab4da67c1a6ca0659d26593139))
+* sync main into develop after v0.6.0 ([0305cda](https://github.com/rubensedev/hot-start-gh/commit/0305cda040bfda10af963ba025a15f567d5f5709))
+
 ## [0.6.0](https://github.com/rubensedev/hot-start-gh/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 
