@@ -19,6 +19,10 @@ export function answersFromFlags(flags = {}) {
       continue;
     }
     const value = flags[question.flag];
+    if (question.type === 'confirm' && (value === true || value === false)) {
+      answers[question.id] = value;
+      continue;
+    }
     if (value === undefined || value === true || value === false) continue;
     answers[question.id] = String(value);
   }

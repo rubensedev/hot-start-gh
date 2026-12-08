@@ -187,6 +187,8 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
     version: baseVersion,
     answers: { ...(previous?.answers ?? {}), ...answers },
     files: new Map([...owned].filter(([path]) => !skipped.some((entry) => entry.path === path))),
+    // Re-adopting is not regenerating: the project keeps the date it was first generated.
+    generatedAt: previous?.generatedAt,
   });
   if (previous) {
     // Everything this project already owned stays owned, including the files
@@ -195,9 +197,13 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
     for (const [path, hash] of Object.entries(previous.managed)) {
       if (!manifest.managed[path]) manifest.managed[path] = hash;
     }
+    // Same order as a fresh manifest, so a re-run that changes nothing writes the same bytes.
+    manifest.managed = Object.fromEntries(Object.entries(manifest.managed).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)));
   }
   if (ignored.size > 0) manifest.ignored = [...ignored].sort();
-  await writeText(join(target, MANIFEST_FILE), serializeManifest(manifest));
+  // A run that changes nothing leaves the manifest, like every other file, byte-identical.
+  const manifestText = serializeManifest(manifest);
+  if (manifestText !== previousText) await writeText(join(target, MANIFEST_FILE), manifestText);
 
   out.log(`${created.length} file(s) created, ${identical.length} already correct, ${skipped.length} skipped`);
   for (const entry of skipped) out.log(`  skipped ${entry.path}: ${entry.reason}`);
