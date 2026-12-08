@@ -373,7 +373,7 @@ test('both workflows pin the same Node version, from one source', () => {
 test('checks still pins Node when there is no package manager to install with', () => {
   const built = plan({ packageManager: 'none' });
   const checks = built.files.get('.github/workflows/checks.yml');
-  assert.match(checks, /actions\/setup-node@v4/, 'a test command still needs a pinned Node');
+  assert.match(checks, /actions\/setup-node@v7/, 'a test command still needs a pinned Node');
   assert.match(checks, /node-version: '20'/);
   assert.equal(/npm install|pnpm install|yarn install/.test(checks), false, 'there is nothing to install');
 });
@@ -974,4 +974,21 @@ test('the triage workflow and the setup guide name read:org next to the project 
   const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
   assert.match(generated.files.get('.github/workflows/triage.yml'), /read:org/);
   assert.match(generated.files.get('docs/knowledge/github-setup.md'), /`project` \*\*and\*\* `read:org`/);
+});
+
+// GitHub is retiring Node 20 on Actions runners (#133): a generated workflow must
+// not pin an action major that still runs on it, and must not pass an input the
+// pinned setup-node does not define.
+test('no generated workflow pins an action major that runs on Node 20 (#133)', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', testCommand: 'node --test' }), { baseVersion: '0.2.0' });
+  const node20 = { 'actions/checkout': ['v1', 'v2', 'v3', 'v4'], 'actions/setup-node': ['v1', 'v2', 'v3', 'v4'], 'googleapis/release-please-action': ['v1', 'v2', 'v3', 'v4'] };
+  let seen = 0;
+  for (const [path, content] of generated.files) {
+    if (!path.startsWith('.github/workflows/')) continue;
+    for (const match of String(content).matchAll(/uses: ([\w.-]+\/[\w.-]+)@(v\d+)/g)) {
+      seen += 1;
+      assert.equal((node20[match[1]] ?? []).includes(match[2]), false, `${path} pins ${match[1]}@${match[2]}, which runs on Node 20`);
+    }
+  }
+  assert.ok(seen >= 5, 'the workflows were actually scanned');
 });
