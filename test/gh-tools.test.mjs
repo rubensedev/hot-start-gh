@@ -511,3 +511,36 @@ test('every generated tool keeps its help and rejects unknown arguments without 
     });
   }
 });
+
+async function withToolModule(relPath, run) {
+  const dir = await mkdtemp(join(tmpdir(), 'hot-start-gh-gh-tool-'));
+  try {
+    const file = join(dir, 'tool.mjs');
+    await writeFile(file, generatedTool(relPath), 'utf8');
+    return await run(await import(pathToFileURL(file).href));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('setup-branches hands the JSON body to gh api on stdin with --input -', async () => {
+  await withToolModule('tools/setup-branches.mjs', (tool) => {
+    assert.equal(typeof tool.gh, 'function', 'the real backend is exported so its argv can be observed');
+    const seen = [];
+    const spawn = (command, args, options) => {
+      seen.push({ command, args, options });
+      return { status: 0, stdout: '{}', stderr: '' };
+    };
+    const body = { ref: 'refs/heads/develop', sha: 'abc123' };
+
+    const withBody = tool.gh(['api', '-X', 'POST', 'repos/o/r/git/refs'], body, spawn);
+    const withoutBody = tool.gh(['api', 'repos/o/r/branches/develop'], null, spawn);
+
+    assert.equal(withBody.ok, true);
+    assert.equal(seen[0].options.input, JSON.stringify(body), 'the body travels on stdin');
+    assert.deepEqual(seen[0].args.slice(-2), ['--input', '-'], 'gh api reads stdin only when told to');
+    assert.equal(withoutBody.ok, true);
+    assert.equal(seen[1].args.includes('--input'), false, 'a call without a body asks for no stdin');
+    assert.equal(seen[1].options.input, undefined);
+  });
+});

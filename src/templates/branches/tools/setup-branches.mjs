@@ -77,10 +77,17 @@ function windowsSafe(args) {
 
 // The default backend: run the real `gh`. Everything that talks to GitHub goes
 // through this wrapper so `main` can be handed a fake one by a test.
-function gh(args, body = null) {
+//
+// `gh api` reads a request body from stdin only when told to with
+// `--input -`; without it the body is silently dropped and GitHub answers 422.
+export function gh(args, body = null, spawn = spawnSync) {
   const options = { encoding: 'utf8', shell: process.platform === 'win32' };
-  if (body !== null) options.input = JSON.stringify(body);
-  const result = spawnSync('gh', windowsSafe(args), options);
+  const argv = [...args];
+  if (body !== null) {
+    options.input = JSON.stringify(body);
+    argv.push('--input', '-');
+  }
+  const result = spawn('gh', windowsSafe(argv), options);
   const stdout = (result.stdout || '').trim();
   const stderr = (result.stderr || '').trim();
   return { ok: !result.error && result.status === 0, code: result.status, stdout, stderr, error: result.error };
