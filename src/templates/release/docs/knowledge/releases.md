@@ -81,6 +81,32 @@ So the release notes are the changelog section for that version, and the
 changelog is generated from the commits — never hand-written, never edited
 afterwards.
 
+## Checks on the release pull request
+
+The release pull request and the sync pull request are opened by the release
+workflow. A pull request opened with the workflow's own `GITHUB_TOKEN` does not
+start the `pull_request` workflows: GitHub records `checks`, `documentation`
+and the others as **failed runs with zero jobs and no logs**, and a required
+check never reports, so the pull request cannot be merged without an admin
+bypass. This is GitHub's rule, not a defect in the workflows (a re-run by a
+person succeeds).
+
+Fix it once with a token owned by a person or an app:
+
+```bash
+gh secret set RELEASE_TOKEN       # then paste the token when prompted
+```
+
+Create it in the browser as a fine-grained token limited to this repository,
+with Contents and Pull requests set to read and write, and never paste it into a
+conversation, an issue or a file. The release workflow uses `RELEASE_TOKEN` when
+it exists and falls back to `GITHUB_TOKEN` when it does not.
+
+Without the secret, the workaround is to re-run the failed workflows on the
+release pull request (`gh run rerun <id>`, or "Re-run all jobs" in the
+interface), or to close and reopen the pull request, before merging.
+`node tools/setup-actions.mjs` reports whether the secret is set.
+
 ## Branches
 
 `{{defaultBranch}}` receives merges only when a release is cut. Day-to-day work

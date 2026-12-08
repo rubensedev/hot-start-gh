@@ -961,3 +961,11 @@ test('the branch protection docs describe the admin bypass the code really allow
   assert.equal(/Admins are not exempt/.test(doc), false, 'the doc must not promise what enforce_admins: false does not deliver');
   assert.match(doc, /\*\*Admins can bypass it\.\*\*/, 'the doc says plainly that a repository admin can bypass the protection');
 });
+
+test('the release workflow opens its pull requests with RELEASE_TOKEN and falls back to GITHUB_TOKEN', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  assert.match(workflow, /token: \$\{\{ secrets\.RELEASE_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}/, 'release-please gets the token');
+  assert.match(workflow, /GH_TOKEN: \$\{\{ secrets\.RELEASE_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}/, 'the sync pull request gets it too');
+  assert.match(generated.files.get('docs/knowledge/releases.md'), /RELEASE_TOKEN/, 'the document explains the secret');
+});

@@ -14,7 +14,7 @@ The unit tests reach GitHub only through an injectable `gh`, so they cannot see 
 6. Assert through `gh api`: `develop` exists, both branches are protected (public only), `delete_branch_on_merge` is on.
 7. Feature pull request `feat/e2e-smoke` into `develop`: `checks` must conclude `success`, then merge.
 8. Release train `develop` into `main`: `checks` must conclude `success`, then merge.
-9. `release` workflow on `main` succeeds, a release-please pull request (`autorelease: pending`) exists and is merged, Release `v0.1.0` exists, and the `sync-integration` job leaves `develop` in place with a sync pull request or already containing `main`.
+9. `release` workflow on `main` succeeds, a release-please pull request (`autorelease: pending`) exists and is merged, Release `v0.1.0` exists, and the `sync-integration` job leaves `develop` in place with a sync pull request or already containing `main`. It also reports whether the checks ran on the release pull request: without a `RELEASE_TOKEN` secret they show as failed runs with zero jobs (#88), which is listed as a manual step, not a failure.
 10. Cleanup: delete the repository and the temp directory.
 
 Each step prints `PASS`, `FAIL` or `SKIPPED` with evidence; a summary table with elapsed times closes the run. The first failure stops the sequence, and the cleanup still runs.
