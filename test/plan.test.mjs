@@ -827,4 +827,34 @@ test('the sync job recreates a missing integration branch instead of failing on 
 
   const doc = generated.files.get('docs/knowledge/releases.md');
   assert.match(doc, /delete_branch_on_merge/, 'the release doc names the risk that deletes the integration branch');
+
+test('a scaffold with a package manager writes the package.json its install step and release type need', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const checks = built.files.get('.github/workflows/checks.yml');
+  const releaseConfig = JSON.parse(built.files.get('release-please-config.json'));
+
+  assert.match(checks, /run: npm install/);
+  assert.equal(releaseConfig['release-type'], 'node');
+  assert.ok(built.files.has('package.json'), 'npm install and release-type node both need a package.json');
+
+  const pkg = JSON.parse(built.files.get('package.json'));
+  assert.deepEqual(pkg, { name: 'demo', version: '0.0.0', private: true, type: 'module' });
+});
+
+test('a scaffold without a package manager writes no package.json and releases as simple', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
+  const releaseConfig = JSON.parse(built.files.get('release-please-config.json'));
+
+  assert.equal(built.files.has('package.json'), false);
+  assert.equal(releaseConfig['release-type'], 'simple');
+});
+
+test('the package.json is written even when only one of CI and release is enabled', () => {
+  const ciOnly = buildPlan(resolveDefaults({ name: 'demo', layers: { release: false } }), { baseVersion: '0.2.0' });
+  const releaseOnly = buildPlan(resolveDefaults({ name: 'demo', layers: { ci: false } }), { baseVersion: '0.2.0' });
+  const neither = buildPlan(resolveDefaults({ name: 'demo', layers: { ci: false, release: false } }), { baseVersion: '0.2.0' });
+
+  assert.ok(ciOnly.files.has('package.json'));
+  assert.ok(releaseOnly.files.has('package.json'));
+  assert.equal(neither.files.has('package.json'), false, 'nothing consumes it');
 });
