@@ -250,3 +250,32 @@ test('a file the tool never managed is never adopted by --apply', async () => {
     assert.equal(again.actions.find((entry) => entry.path === 'docs/index.md').kind, 'unmanaged');
   });
 });
+
+test('upgrade treats CRLF checkouts as unchanged and exits 0 under --check', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    for (const path of ['tools/check-docs.mjs', '.github/workflows/checks.yml']) {
+      const text = await readFile(join(target, path), 'utf8');
+      await writeFile(join(target, path), text.replace(/\r?\n/g, '\r\n'));
+    }
+
+    const result = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    const checked = bin(target, ['--check']);
+
+    assert.equal(result.pending.length, 0, 'a file that only differs by line endings is not an update');
+    assert.equal(checked.status, 0, `upgrade --check: ${checked.stdout}${checked.stderr}`);
+  });
+});
+
+test('upgrade still reports a real local edit, CRLF or not', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const text = await readFile(join(target, 'tools/check-docs.mjs'), 'utf8');
+    await writeFile(join(target, 'tools/check-docs.mjs'), `${text.replace(/\r?\n/g, '\r\n')}// local edit\r\n`);
+
+    const result = await runUpgrade({ args: [target], flags: {}, baseVersion: VERSION, out: silent });
+    assert.equal(result.pending.some((action) => action.path === 'tools/check-docs.mjs' && action.kind === 'update'), false,
+      'a locally edited file is never overwritten by an update');
+    assert.equal(bin(target, ['--check']).status, 0, 'a kept local edit with no upstream change is not pending');
+  });
+});

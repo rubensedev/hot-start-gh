@@ -5,6 +5,7 @@ import {
   hash,
   normalizePath,
   parseManifest,
+  sameContent,
   serializeManifest,
   ManifestError,
 } from '../src/manifest.mjs';
@@ -66,4 +67,11 @@ test('rejects a managed entry with a backslash path', () => {
 test('the recorded hash survives a line-ending rewrite', () => {
   assert.equal(hash('a\r\nb\r\n'), hash('a\nb\n'), 'a checkout that adds CRLF must not look like a local edit');
   assert.notEqual(hash('a\nb\n'), hash('a\nb'));
+});
+
+test('sameContent ignores line endings and treats a missing file as different from everything', () => {
+  assert.equal(sameContent('a\r\nb\r\n', 'a\nb\n'), true);
+  assert.equal(sameContent('a\nb\n', 'a\nb'), false, 'a trailing newline is content');
+  assert.equal(sameContent(null, ''), false);
+  assert.equal(sameContent(null, null), false);
 });

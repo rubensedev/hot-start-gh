@@ -98,6 +98,7 @@ export function build({ answers, add }) {
   };
 
   add('docs', 'README.md', render(template('README.md'), vars, { file: 'README.md' }));
+  add('docs', '.gitattributes', template('gitattributes'));
   add('docs', 'docs-check.config.json', template('docs-check.config.json'));
   add('docs', 'tools/check-docs.mjs', template('tools/check-docs.mjs'));
   add('docs', 'docs/index.md', render(template('index.md'), vars, { file: 'docs/index.md' }));
