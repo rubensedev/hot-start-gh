@@ -6,6 +6,11 @@ Semantic Versioning, `MAJOR.MINOR.PATCH`.
 
 - `0.x` while the project is not installable yet: everything may change, and nothing is promised.
 - `1.0.0` at the first release worth pinning to.
+
+The release config sets `bump-minor-pre-major`, so while the version is below
+`1.0.0` a breaking change bumps the minor, not the major. The manifest starts at
+`0.0.0`, so the first release is `0.1.0` after a `feat` commit. Reaching
+`1.0.0` is a decision: release it with a `Release-As: 1.0.0` footer.
 - `PATCH` for fixes, `MINOR` for behaviour added backwards-compatibly, `MAJOR` for a break someone else will feel.
 
 The version is never edited by hand. It is the output of the release process.
@@ -50,6 +55,14 @@ The repository must allow GitHub Actions to create pull requests (Settings →
 Actions → General → Workflow permissions). Without that, release-please can write
 the release branch and still fail when opening the pull request. The same
 permission covers the post-release sync pull request.
+
+```bash
+node tools/setup-actions.mjs --check   # exit 2 while the permission is missing
+node tools/setup-actions.mjs           # enable it; the token's default permissions stay as they were
+```
+
+An organization policy can forbid the setting. The script then says so and names
+the place to change it by hand; an organization owner has to allow it first.
 
 The release pull request targets that branch explicitly — `target-branch` is set
 in the workflow — because the action otherwise follows the repository's default

@@ -3,7 +3,7 @@
  * Run the GitHub-layer setup scripts in the documented order, or report their
  * pending state under `--check`.
  *
- * Order: hooks → labels → project --sync → branches. A script that is not
+ * Order: hooks → labels → project --sync → branches → actions. A script that is not
  * present next to this file is skipped, so a project that disabled a layer
  * still gets a single command for the layers it kept.
  *
@@ -22,6 +22,7 @@ const STEPS = [
   { id: 'labels', script: 'apply-labels.mjs', applyArgs: [], checkArgs: ['--check'] },
   { id: 'project', script: 'setup-project.mjs', applyArgs: ['--sync'], checkArgs: ['--check', '--sync'] },
   { id: 'branches', script: 'setup-branches.mjs', applyArgs: [], checkArgs: ['--check'] },
+  { id: 'actions', script: 'setup-actions.mjs', applyArgs: [], checkArgs: ['--check'] },
 ];
 
 function parseArgs(argv, out, err) {
@@ -33,7 +34,7 @@ function parseArgs(argv, out, err) {
     } else if (arg === '--help' || arg === '-h') {
       out.write(
         'Usage: node tools/setup.mjs [--check]\n' +
-          '  Run hooks → labels → project --sync → branches in order.\n' +
+          '  Run hooks → labels → project --sync → branches → actions in order.\n' +
           '  --check   report only; exit 2 when any step is pending\n',
       );
       return { code: 0 };

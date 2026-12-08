@@ -20,6 +20,7 @@ export function build({ answers, add }) {
     render(template('release-please-config.json'), vars, { file: 'release-please-config.json' }),
   );
   add('release', '.release-please-manifest.json', template('.release-please-manifest.json'));
+  add('release', 'tools/setup-actions.mjs', template('tools/setup-actions.mjs'));
   add(
     'release',
     '.github/workflows/release.yml',
