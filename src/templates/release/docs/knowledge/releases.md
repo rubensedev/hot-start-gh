@@ -33,9 +33,10 @@ The version is never edited by hand. It is the output of the release process.
    cut. Merge it when checks are green. If both branch names are the same, this
    step does not run. If `{{integrationBranch}}` no longer exists at that point,
    the job recreates it from `{{defaultBranch}}` instead (see below).
-6. Creating the GitHub Release also starts `.github/workflows/publish.yml`, which
-   publishes the package to npm with Trusted Publisher (OIDC). No
-   `NODE_AUTH_TOKEN` is used. Projects without a package manager skip this file.
+6. In the same workflow, the `publish` job then publishes the package to npm with
+   Trusted Publisher (OIDC). No `NODE_AUTH_TOKEN` is used. Projects without a
+   package manager have no such job, and a package marked `"private": true` is
+   skipped with a message instead of failing.
 
 Tags are always `vX.Y.Z`. The release config sets `include-component-in-tag` to
 `false` so release-please does not invent a second form such as
@@ -97,10 +98,15 @@ Nothing is lost: the merge already carried every commit onto
 
 ## Publishing to npm
 
-Node packages ship `.github/workflows/publish.yml`. It runs on
-`release: published` (the GitHub Release that release-please just created), uses
-the GitHub Environment `npm`, and publishes with OIDC — never a long-lived npm
+Node packages publish from the `publish` job of `.github/workflows/release.yml`.
+It needs `release-please`, runs only when a release was created, uses the GitHub
+Environment `npm`, and publishes the new tag with OIDC — never a long-lived npm
 token.
+
+The job lives in the release workflow on purpose. A GitHub Release created with
+the workflow's `GITHUB_TOKEN` does not start any other workflow, so a separate
+workflow triggered by `release: published` would never run after release-please
+cuts a release.
 
 The scaffold writes a minimal `package.json` (`name`, `version`, `private`,
 `type`) when a package manager is chosen, because `npm install` in CI and
@@ -114,8 +120,13 @@ One-time setup on npmjs.com → package → **Trusted Publisher**:
 | --- | --- |
 | Provider | GitHub Actions |
 | Repository | this GitHub repository |
-| Workflow filename | `publish.yml` |
+| Workflow filename | `release.yml` |
 | Environment | `npm` |
+
+A project scaffolded before this change published from a separate `publish.yml`
+and has its Trusted Publisher pointing at that file. Retarget it to `release.yml`
+on npmjs.com and delete `.github/workflows/publish.yml`: `upgrade` reports the
+removed file as pending but cannot change npm's side.
 
 Create the matching Environment in the repository (Settings → Environments →
 `npm`). npm may keep a new Trusted Publisher pending for a short validation

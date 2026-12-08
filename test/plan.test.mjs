@@ -436,33 +436,41 @@ test('a single-branch release layout does not invent a sync pull request into it
   );
 });
 
-test('a Node release layer ships Trusted Publisher publish.yml without an npm token', () => {
+test('a Node release layer publishes from release.yml with Trusted Publisher, without an npm token', () => {
   const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'npm' }), { baseVersion: '0.2.0' });
-  const publish = generated.files.get('.github/workflows/publish.yml');
-  assert.ok(publish, 'publish.yml is part of the Node release layer');
-  assert.match(publish, /id-token:\s*write/, 'OIDC permission is required for Trusted Publisher');
-  assert.match(publish, /environment:\s*npm/, 'the job uses the npm GitHub Environment');
-  assert.match(publish, /registry-url:\s*'https:\/\/registry\.npmjs\.org'/, 'setup-node targets the npm registry');
-  assert.match(publish, /npm publish/, 'the job publishes the package');
-  assert.equal(
-    /NODE_AUTH_TOKEN\s*:|NPM_TOKEN\s*:|secrets\.(NODE_AUTH_TOKEN|NPM_TOKEN)/.test(publish),
-    false,
-    'no long-lived npm token belongs in env or secrets',
-  );
-  assert.match(publish, /release:\r?\n\s+types:\s*\[published\]/, 'publish runs after the GitHub Release exists');
+  const workflow = generated.files.get('.github/workflows/release.yml');
 
-  const doc = generated.files.get('docs/knowledge/releases.md');
-  assert.match(doc, /Trusted Publisher/, 'the release doc names Trusted Publisher');
-  assert.match(doc, /publish\.yml/, 'and the workflow filename Trusted Publisher must match');
-});
-
-test('a non-Node release layout does not ship an npm publish workflow', () => {
-  const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
   assert.equal(
     generated.files.has('.github/workflows/publish.yml'),
     false,
-    'without a package manager there is nothing to publish to npm',
+    'a standalone publish.yml on: release never runs for a release created with GITHUB_TOKEN',
   );
+  assert.match(workflow, /\n  publish:\n/, 'the publish job is part of the release workflow');
+  assert.match(workflow, /needs: release-please/, 'it waits for release-please');
+  assert.match(workflow, /release_created == 'true'/, 'it runs only when a release was created');
+  assert.match(workflow, /id-token:\s*write/, 'OIDC permission is required for Trusted Publisher');
+  assert.match(workflow, /environment:\s*npm/, 'the job uses the npm GitHub Environment');
+  assert.match(workflow, /registry-url:\s*'https:\/\/registry\.npmjs\.org'/, 'setup-node targets the npm registry');
+  assert.match(workflow, /ref: \$\{\{ needs\.release-please\.outputs\.tag_name \}\}/, 'it publishes the tag that was just created');
+  assert.match(workflow, /npm publish/, 'the job publishes the package');
+  assert.equal(/NODE_AUTH_TOKEN|NPM_TOKEN/.test(workflow), false, 'Trusted Publisher must not use a long-lived npm token');
+  assert.equal(/^on:\r?\n\s+release:/m.test(workflow), false, 'it is not triggered by a release event');
+  assert.match(workflow, /package\.json'\)\.private/, 'a private package (the scaffold default) skips publishing instead of failing');
+  assert.match(workflow, /steps\.guard\.outputs\.skip != 'true'/);
+  assert.match(workflow, /\[ ! -f package\.json \]/, 'a tag without a package.json skips with a message instead of a confusing install failure');
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /Trusted Publisher/i, 'the release doc documents the npm setup');
+  assert.match(doc, /\| Workflow filename \| `release\.yml` \|/, 'and the workflow filename Trusted Publisher must match');
+  assert.match(doc, /Retarget it to `release\.yml`/, 'projects scaffolded earlier are told to retarget their Trusted Publisher');
+});
+
+test('a non-Node release layout ships no npm publish job', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+
+  assert.equal(generated.files.has('.github/workflows/publish.yml'), false);
+  assert.equal(/npm publish|id-token/.test(workflow), false, 'without a package manager there is nothing to publish to npm');
 });
 
 test('apply-labels builds the taxonomy from the configured levels and removes the GitHub defaults', async () => {

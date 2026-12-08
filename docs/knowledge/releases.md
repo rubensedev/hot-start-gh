@@ -6,6 +6,11 @@ Semantic Versioning, `MAJOR.MINOR.PATCH`.
 
 - `0.x` while the project is not installable yet: everything may change, and nothing is promised.
 - `1.0.0` at the first release worth pinning to.
+
+The release config sets `bump-minor-pre-major`, so while the version is below
+`1.0.0` a breaking change bumps the minor, not the major. The manifest starts at
+`0.0.0`, so the first release is `0.1.0` after a `feat` commit. Reaching
+`1.0.0` is a decision: release it with a `Release-As: 1.0.0` footer.
 - `PATCH` for fixes, `MINOR` for behaviour added backwards-compatibly, `MAJOR` for a break someone else will feel.
 
 The version is never edited by hand. It is the output of the release process.
@@ -23,12 +28,15 @@ The version is never edited by hand. It is the output of the release process.
 4. Merging that pull request writes the annotated tag `vX.Y.Z`, rewrites the
    changelog from the commits, and creates the GitHub Release.
 5. When that tag is created, the same workflow opens (or reuses) a sync pull
-   request of `main` into `develop`, so the integration branch carries the
-   bumped version and changelog before the next cut. Merge it when checks are
-   green. If both branch names are the same, this step does not run.
-6. Creating the GitHub Release also starts `.github/workflows/publish.yml`, which
-   publishes the package to npm with Trusted Publisher (OIDC). No
-   `NODE_AUTH_TOKEN` is used.
+   request of `main` into `develop`, so the
+   integration branch carries the bumped version and changelog before the next
+   cut. Merge it when checks are green. If both branch names are the same, this
+   step does not run. If `develop` no longer exists at that point,
+   the job recreates it from `main` instead (see below).
+6. In the same workflow, the `publish` job then publishes the package to npm with
+   Trusted Publisher (OIDC). No `NODE_AUTH_TOKEN` is used. Projects without a
+   package manager have no such job, and a package marked `"private": true` is
+   skipped with a message instead of failing.
 
 Tags are always `vX.Y.Z`. The release config sets `include-component-in-tag` to
 `false` so release-please does not invent a second form such as
@@ -41,13 +49,21 @@ delete the leftover branch — it is not a long-lived integration branch.
 
 Merging that pull request is what creates the tag: the pull request carries the
 `autorelease: pending` label. A hand-built substitute without that label bumps
-the version on `main` but leaves no tag; do not recreate the release pull request
-by hand.
+the version on `main` but leaves no tag; do not recreate the release
+pull request by hand.
 
 The repository must allow GitHub Actions to create pull requests (Settings →
 Actions → General → Workflow permissions). Without that, release-please can write
 the release branch and still fail when opening the pull request. The same
 permission covers the post-release sync pull request.
+
+```bash
+node tools/setup-actions.mjs --check   # exit 2 while the permission is missing
+node tools/setup-actions.mjs           # enable it; the token's default permissions stay as they were
+```
+
+An organization policy can forbid the setting. The script then says so and names
+the place to change it by hand; an organization owner has to allow it first.
 
 The release pull request targets that branch explicitly — `target-branch` is set
 in the workflow — because the action otherwise follows the repository's default
@@ -64,16 +80,39 @@ afterwards.
 
 ## Branches
 
-`main` receives merges only when a release is cut. Day-to-day work integrates on
-`develop`. After a release, sync production back into integration (step 5) so the
-next work does not sit on a stale version.
+`main` receives merges only when a release is cut. Day-to-day work
+integrates on `develop`. After a release, sync production back into
+integration (step 5) so the next work does not sit on a stale version.
+
+## Why the integration branch must stay protected
+
+`setup-branches` turns on `delete_branch_on_merge`, and the release merge has
+`develop` as its head branch. GitHub deletes that head when the
+pull request merges unless the branch is protected. Protection is therefore the
+guarantee; run `node tools/setup-branches.mjs --check` and treat exit 2 as a
+release blocker. On a plan where GitHub does not offer branch protection (a
+private repository on a free plan) the guarantee does not exist, so the sync job
+recreates `develop` from `main` when it is missing.
+Nothing is lost: the merge already carried every commit onto
+`main`.
 
 ## Publishing to npm
 
-Node packages ship `.github/workflows/publish.yml`. It runs on
-`release: published` (the GitHub Release that release-please just created), uses
-the GitHub Environment `npm`, and publishes with OIDC — never a long-lived npm
+Node packages publish from the `publish` job of `.github/workflows/release.yml`.
+It needs `release-please`, runs only when a release was created, uses the GitHub
+Environment `npm`, and publishes the new tag with OIDC — never a long-lived npm
 token.
+
+The job lives in the release workflow on purpose. A GitHub Release created with
+the workflow's `GITHUB_TOKEN` does not start any other workflow, so a separate
+workflow triggered by `release: published` would never run after release-please
+cuts a release.
+
+The scaffold writes a minimal `package.json` (`name`, `version`, `private`,
+`type`) when a package manager is chosen, because `npm install` in CI and
+release-please's `node` release type both need one. It is marked
+`"private": true`, so `npm publish` refuses it on purpose: remove that line
+when the package is ready to be published.
 
 One-time setup on npmjs.com → package → **Trusted Publisher**:
 
@@ -81,15 +120,20 @@ One-time setup on npmjs.com → package → **Trusted Publisher**:
 | --- | --- |
 | Provider | GitHub Actions |
 | Repository | this GitHub repository |
-| Workflow filename | `publish.yml` |
+| Workflow filename | `release.yml` |
 | Environment | `npm` |
+
+A project scaffolded before this change published from a separate `publish.yml`
+and has its Trusted Publisher pointing at that file. Retarget it to `release.yml`
+on npmjs.com and delete `.github/workflows/publish.yml`: `upgrade` reports the
+removed file as pending but cannot change npm's side.
 
 Create the matching Environment in the repository (Settings → Environments →
 `npm`). npm may keep a new Trusted Publisher pending for a short validation
 window before the first OIDC publish succeeds.
 
 ```bash
-npm view <package-name> version
+npm view hot-start-gh version
 ```
 
 ## Verifying a release
@@ -101,8 +145,8 @@ gh release list
 
 A release that exists as a tag but not as a GitHub Release means the workflow stopped halfway: check the run, then create the release rather than moving the tag.
 
-After the release, confirm the sync pull request exists (or that `develop`
-already contains the release commit):
+After the release, confirm the sync pull request exists (or that
+`develop` already contains the release commit):
 
 ```bash
 gh pr list --base develop --head main --state open
@@ -113,7 +157,7 @@ gh pr list --base develop --head main --state open
 - A version bump without a release: that is a commit that lies about what shipped.
 - A changelog edited to say something the commits do not say.
 - A release that skips the checks: the tag must point at a commit where the checks were green.
-- Leaving `develop` behind `main` after a release: the next cut would start from
-  a version the world no longer sees as current.
+- Leaving `develop` behind `main` after a release: the
+  next cut would start from a version the world no longer sees as current.
 - An npm publish that still carries `NODE_AUTH_TOKEN`: Trusted Publisher is the
   path; a leftover token defeats it.

@@ -28,12 +28,15 @@ jobs:
           # branch while opening its release pull request against the other one.
           target-branch: main
 
-  # The release bump lands on main. Day-to-day work continues on develop, so
-  # that branch must catch up or the next cut starts from a stale version.
+  # The release bump lands on main. Day-to-day work continues on
+  # develop, so that branch must catch up or the next cut starts
+  # from a stale version. Skipped when both names are the same.
   sync-integration:
     name: sync develop from main
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: >-
+      needs.release-please.outputs.release_created == 'true'
+      && 'develop' != 'main'
     runs-on: ubuntu-latest
     steps:
       - name: Open or reuse sync pull request
@@ -43,7 +46,26 @@ jobs:
           set -euo pipefail
           # No checkout: pass --repo so gh does not need a local .git.
           repo="${GITHUB_REPOSITORY}"
-          existing="$(gh pr list --repo "${repo}" --base develop --head main --state open --json number --jq '.[0].number // empty')"
+          # Merging develop into main deletes the head
+          # branch when `delete_branch_on_merge` is on and the branch is not
+          # protected. Recreate it from main: that head already holds
+          # every commit, so there is nothing left to sync.
+          # Only a 404 means the branch is gone. A rate limit or a permission error
+          # must stop the job here, not be read as a missing branch.
+          if ! probe="$(gh api "repos/${repo}/branches/develop" 2>&1)"; then
+            case "$probe" in
+              *"HTTP 404"*) ;;
+              *)
+                echo "cannot read branch develop: ${probe}" >&2
+                exit 1
+                ;;
+            esac
+            sha="$(gh api "repos/${repo}/git/ref/heads/main" --jq .object.sha)"
+            gh api -X POST "repos/${repo}/git/refs" -f ref=refs/heads/develop -f sha="${sha}"
+            echo "develop was missing; recreated it from main at ${sha}"
+            exit 0
+          fi
+          existing="$(gh pr list --repo "${repo}" --base 'develop' --head 'main' --state open --json number --jq '.[0].number // empty')"
           if [ -n "$existing" ]; then
             echo "Sync pull request #${existing} already open"
             exit 0
@@ -59,7 +81,47 @@ jobs:
             "Opened automatically after the GitHub Release for ${tag} was created. Review and merge when checks are green.")"
           gh pr create \
             --repo "${repo}" \
-            --base develop \
-            --head main \
+            --base 'develop' \
+            --head 'main' \
             --title "chore: sync main into develop after ${tag}" \
             --body "${body}"
+
+  # Publishing lives in this workflow on purpose. A GitHub Release created with
+  # the workflow's GITHUB_TOKEN never starts another workflow, so a separate
+  # `on: release` publish workflow would not run after release-please cuts the
+  # release. The job below runs in the same workflow instead.
+  publish:
+    name: publish to npm
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      # Trusted publishing needs npm >= 11.5.1 (Node 24 ships a current enough CLI).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: skip a private package
+        id: guard
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No package.json at this tag: there is nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(node -p "Boolean(require('./package.json').private)")" = "true" ]; then
+            echo "package.json is private: there is nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: install
+        if: steps.guard.outputs.skip != 'true'
+        run: npm install
+      - name: publish
+        if: steps.guard.outputs.skip != 'true'
+        run: npm publish
