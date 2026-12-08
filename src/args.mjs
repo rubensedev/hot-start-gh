@@ -21,7 +21,10 @@ const BOOLEANS = new Set([
 // Options that carry a value in the following token. Everything else that
 // looks like a long option is a typo: guessing would move the target directory
 // into the flag and run against the wrong place.
-const VALUE_FLAGS = new Set(['config', 'accept', 'forget', ...QUESTIONS.filter((question) => !question.layer).map((question) => question.flag)]);
+const VALUE_FLAGS = new Set(['config', 'accept', 'forget', ...QUESTIONS.filter((question) => !question.layer && question.type !== 'confirm').map((question) => question.flag)]);
+
+// Yes/no answers that are not layers (`--require-issue`) are boolean flags too.
+const BOOLEAN_QUESTION_FLAGS = new Set(QUESTIONS.filter((question) => !question.layer && question.type === 'confirm').map((question) => question.flag));
 
 const QUESTION_FLAGS = new Set(QUESTIONS.map((question) => question.flag));
 
@@ -70,7 +73,8 @@ export function parseArgs(argv) {
 
       const negated = name.startsWith('no-');
       const base = negated ? name.slice(3) : name;
-      const isBoolean = BOOLEANS.has(base) || base.startsWith('layer-');
+      const isBooleanQuestion = BOOLEAN_QUESTION_FLAGS.has(base);
+      const isBoolean = BOOLEANS.has(base) || base.startsWith('layer-') || isBooleanQuestion;
       const takesValue = VALUE_FLAGS.has(base) || base === 'field';
 
       if (!isBoolean && !takesValue) {
@@ -78,6 +82,24 @@ export function parseArgs(argv) {
       }
       if (negated && !isBoolean) {
         throw new ArgError(`--no-${base} is not an option`);
+      }
+
+      if (isBooleanQuestion) {
+        if (negated) {
+          if (value !== undefined) throw new ArgError(`--no-${base} takes no value`);
+          flags[base] = false;
+          continue;
+        }
+        // A literal true/false right after the flag is its value, as it was when the flag took one.
+        if (value === undefined && (argv[index + 1] === 'true' || argv[index + 1] === 'false')) {
+          value = argv[index + 1];
+          index += 1;
+        }
+        if (value !== undefined && value !== 'true' && value !== 'false') {
+          throw new ArgError(`--${base} takes true or false, not "${value}"`);
+        }
+        flags[base] = value === undefined ? true : value === 'true';
+        continue;
       }
 
       if (negated) {

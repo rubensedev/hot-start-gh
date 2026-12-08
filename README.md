@@ -31,9 +31,13 @@ hot-start-gh new my-project --no-layer-project --license none
 hot-start-gh new my-project --print                     # list files, write nothing
 ```
 
+Every yes/no answer that is not a layer is a boolean flag: `--require-issue` sets it, `--no-require-issue` clears it, and `--require-issue=true` / `--require-issue=false` are accepted too; any other value (`--require-issue=maybe`) is rejected naming the flag. The layer toggles work the same way (`--layer-ci` / `--no-layer-ci`). The help (`--help`) is generated from the same table of questions the CLI answers, so it lists every accepted flag — each `--layer-<id>`, `--priority-levels`, `--impact-levels`, `--default-priority`, `--default-impact`, `--autolink-prefix`, `--autolink-url`, `--require-issue` and the rest — and a question added to the table appears in the help without anyone editing text. An unknown command (`hot-start-gh foo`) prints one line, `unknown command: foo; run hot-start-gh --help`, and exits 1.
+
 Branch names must be valid git refs (the rules of `git check-ref-format --branch`: no whitespace, `~ ^ : ? * [ \`, `..` or `@{`, no leading `-` or `/`, no trailing `/`, `.` or `.lock`); an invalid `--default-branch` or `--integration-branch` fails naming the option. The default branch and the integration branch may be the same branch: the release workflow's sync job is skipped and the docs say so.
 
-`--config <file>` reports its own failures: `--config <path>: cannot read the file (...)`, `--config <path>: invalid JSON (...)`, and `<path>: expected a JSON object`. `--json` prints the summary for `new`, `configure` and `upgrade`; `help` and `version` refuse it.
+`--config <file>` reports its own failures: `--config <path>: cannot read the file (...)`, `--config <path>: invalid JSON (...)`, and `<path>: expected a JSON object`.
+
+**`--json` contract.** With `--json`, `new`, `configure` and `upgrade` write to stdout exactly one JSON document and every human line (the summary, the `next:` steps, the detection notes) goes to stderr, so `hot-start-gh configure . --yes --json | node -e "..."` can parse the whole of stdout. Without `--json` the human text stays on stdout. `help` and `version` refuse `--json`.
 
 The questionnaire re-asks a list answer (`priorityLevels`, `impactLevels`) that is not at least two levels, or is `y`/`n`/`yes`/`no`; after 5 attempts it stops naming the question. The default priority and impact are not asked: they are `P2` / `internal` when those are levels, otherwise the middle priority level and the last impact level; `--default-priority`, `--default-impact` and the config keys still set them and must be one of the levels.
 
@@ -43,7 +47,7 @@ A fresh scaffold writes only a minimal `package.json` (name, version, `private`,
 
 ### `configure [dir]`
 
-Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on. Line endings never count as a difference: a file that only differs by CRLF (a checkout with `core.autocrlf`) is treated as unchanged by both `configure` and `upgrade`.
+Adopt a project that already exists. Detects what is already there, asks only for what is missing, and **never overwrites a file it did not create**: existing files are reported as skipped, and `--force` is required to replace one. What it writes becomes managed, so `upgrade` works from then on. Line endings never count as a difference: a file that only differs by CRLF (a checkout with `core.autocrlf`) is treated as unchanged by both `configure` and `upgrade`. A run that changes nothing leaves every file, `hot-start-gh.json` included, byte-identical: the recorded `generatedAt` is kept, and only a run that really changes an answer or adopts new files rewrites the manifest (still keeping the first `generatedAt`). `new` always writes a fresh `generatedAt`.
 
 ```bash
 hot-start-gh configure . --yes

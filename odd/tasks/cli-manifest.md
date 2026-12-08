@@ -16,10 +16,10 @@ Branch `fix/87-100-cli-manifest` from `develop`. Delivery: chained PRs per clust
 ## Tasks
 
 - **T1** — Explore the CLI input, questionnaire and manifest surfaces (gentle-ai-explore). (S1-S5) · route: gentle-ai-explore · status: done
-- **T2** — #87 manifest layer keys. (S1) · route: decided after T1 · status: pending · commit:
-- **T3** — #86, #93, #92 questionnaire and input validation cluster. (S2-S4, S7) · route: gentle-ai-worker after T2, with a differential check against the base (shared parser) · status: pending · commit:
-- **T4** — #100 output contract and generated help (last). (S5, S8) · route: gentle-ai-worker after T3, then independent gentle-ai-verify (Risk item 3: CLI contract) · status: pending · commit:
-- **T5** — Reconcile, full checks, PR(s). (S1-S5) · route: inline · status: pending
+- **T2** — #87 manifest layer keys. (S1, S6) · route: gentle-ai-worker, then independent gentle-ai-verify (Risk item 1) · status: done · commits: 00b12f2, 8cd3f57 · verify: pass
+- **T3** — #86, #93, #92 questionnaire and input validation cluster. (S2-S4, S7) · route: gentle-ai-worker after T2, with a differential check against the base (shared parser) · status: done · commit: cac3131 · differential: clean
+- **T4** — #100 output contract and generated help (last). (S5, S8) · route: gentle-ai-worker after T3, then independent gentle-ai-verify (Risk item 3: CLI contract) · status: done · commits: 3a7a1c1, df1d294 · verify: pass-with-findings (cosmetic confirm-flag padding fixed)
+- **T5** — Reconcile, full checks, PR(s). (S1-S5) · route: inline · status: done · evidence: PRs #114, #115, #116 (stacked), CI green, `npm test` 322 pass
 
 ## Log
 
@@ -27,3 +27,4 @@ Branch `fix/87-100-cli-manifest` from `develop`. Delivery: chained PRs per clust
 - **L2** — Approval recorded: `node tools/approve-issue.mjs 87 86 93 92 100 --instruction "Lote 6: entrada del CLI y manifiesto (P3) — #87, #86, #93, #92 y #100"`.
 - **L3** — Order given by the user: #87, #86, #93, #92, #100 (#100 last because the help must reflect the changed flags).
 - **L4** — Exploration (task mxemw5i8): `layer:*` created in `resolveDefaults` and `askAnswers` (src/questions.mjs); `generatedAt` never passed by any caller so `configure` bumps it; `HELP` is a literal string missing 8 flags; `require-issue` is a value flag so it can neither be set nor unset; `--json` accepted everywhere; `new --print` blocked by the non-empty check before the print branch; `readConfigFile` has no try/catch; the three callers of 'the answers are incomplete' are new, configure and upgrade. Sequential routing chosen because most files are shared; delivery as three stacked PRs (A #87, B #86+#93+#92, C #100) built from commit boundaries on this branch.
+- **L5** — Writers: A #87 (task mxen1oib), B #86+#93+#92 (task mxen7e25), C #100 (task mxengalt). Independent verifiers: #87 (task mxen6w0q) pass; #100 (task mxenr44o) pass-with-findings. Parent fixes: `serializeManifest` strips legacy keys so `--accept`/`--forget` cannot write them back (RED test); a test that `answers.layers` wins over a disagreeing copy; the confirm-flag help separator. Deviations to know: `new --json` was NOT silently ignored (new/configure/upgrade already emitted JSON), so #100 made the contract instead of rejecting it; `--require-issue=true|false` and the space form are accepted, other values rejected; `upgrade` now validates stored branch names (surfaces on old invalid manifests). Not done from #92's idea: writing the answers-so-far to a config file on abort.
