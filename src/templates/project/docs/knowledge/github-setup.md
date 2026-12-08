@@ -167,6 +167,12 @@ writes its branch and then fails to open the release pull request. Only present
 when the release layer is on; an organization policy can forbid the setting, and
 the script then names where to change it by hand.
 
+It also reports whether the `RELEASE_TOKEN` secret is set. That one is a manual
+step: a release pull request opened with the workflow's own token never runs its
+checks (failed runs with zero jobs). A human creates a fine-grained token and
+stores it with `gh secret set RELEASE_TOKEN`; [releases.md](releases.md) has the
+details and the workaround when it is absent.
+
 ## Checking the result
 
 ```bash

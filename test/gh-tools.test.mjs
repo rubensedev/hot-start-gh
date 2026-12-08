@@ -903,3 +903,36 @@ test('setup-project prints the manual step when the view cannot be created, and 
     assert.match(out.text(), /manual: the "Triage board" view was not created \(HTTP 403\)/);
   });
 });
+
+function tokenGh(secrets) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev' }, name: 'demo' });
+    if (args[0] === 'secret') return secrets;
+    return ok(actionsPermissions({ can_approve_pull_request_reviews: true }));
+  });
+}
+
+test('setup-actions reports a missing RELEASE_TOKEN as a manual step and still exits 0', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    for (const argv of [[], ['--check']]) {
+      const out = capture();
+      const gh = tokenGh(ok([{ name: 'OTHER' }]));
+
+      assert.equal(main({ argv, gh, out, err: capture() }), 0, argv.join(' '));
+      assert.match(out.text(), /manual: RELEASE_TOKEN is not set/);
+      assert.match(out.text(), /gh secret set RELEASE_TOKEN --repo rubensedev\/demo/);
+    }
+  });
+});
+
+test('setup-actions says RELEASE_TOKEN is set, or that it could not be read', async () => {
+  await withTool('tools/setup-actions.mjs', (main) => {
+    const set = capture();
+    assert.equal(main({ argv: [], gh: tokenGh(ok([{ name: 'RELEASE_TOKEN' }])), out: set, err: capture() }), 0);
+    assert.match(set.text(), /release token: RELEASE_TOKEN is set/);
+
+    const unreadable = capture();
+    assert.equal(main({ argv: [], gh: tokenGh({ ok: false, code: 1, stdout: '', stderr: 'HTTP 403' }), out: unreadable, err: capture() }), 0);
+    assert.match(unreadable.text(), /release token: could not be read/);
+  });
+});

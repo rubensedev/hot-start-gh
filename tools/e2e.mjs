@@ -275,6 +275,25 @@ function summaryStatuses(text) {
   return statuses;
 }
 
+/**
+ * Did the checks run on the release pull request? One opened with the workflow's
+ * own GITHUB_TOKEN gets failed runs with zero jobs (#88). Report-only: without a
+ * RELEASE_TOKEN secret that is the documented outcome, not a failure of the run.
+ */
+function releasePrChecks(ctx, number) {
+  const head = gh(ctx, 'release pull request head', ['pr', 'view', String(number), '--repo', ctx.full, '--json', 'headRefOid', '--jq', '.headRefOid']).stdout.trim();
+  const listed = ctx.run('gh', ['run', 'list', '--repo', ctx.full, '--commit', head, '--event', 'pull_request', '--json', 'databaseId,conclusion']);
+  const runs = parseJson(listed.stdout, []);
+  const empty = runs.filter((entry) => {
+    const jobs = ctx.run('gh', ['run', 'view', String(entry.databaseId), '--repo', ctx.full, '--json', 'jobs']);
+    return entry.conclusion === 'failure' && parseJson(jobs.stdout, { jobs: [] }).jobs.length === 0;
+  });
+  if (runs.length && empty.length === 0) return 'release PR checks ran';
+  const why = runs.length ? `${empty.length} of ${runs.length} runs failed with zero jobs` : 'no pull_request run was recorded';
+  ctx.manual.push(`The release pull request's checks did not run (${why}): it was opened with GITHUB_TOKEN. Store a RELEASE_TOKEN secret (docs/knowledge/releases.md).`);
+  return `release PR checks did not run (${why}; RELEASE_TOKEN absent)`;
+}
+
 const IMPLEMENTATIONS = {
   async preflight(ctx) {
     const auth = ctx.run('gh', ['auth', 'status']);
@@ -411,6 +430,7 @@ const IMPLEMENTATIONS = {
       return prs.length ? { done: true, value: prs[0], last: `PR #${prs[0].number}` } : { done: false, last: 'no open release-please pull request' };
     });
     evidence.push(`release-please PR #${pr.number}`);
+    evidence.push(releasePrChecks(ctx, pr.number));
     gh(ctx, 'gh pr merge', ['pr', 'merge', String(pr.number), '--repo', ctx.full, '--merge']);
     await waitFor(ctx, 'Release v0.1.0', () => {
       const listed = ctx.run('gh', ['release', 'list', '--repo', ctx.full, '--json', 'tagName']);
