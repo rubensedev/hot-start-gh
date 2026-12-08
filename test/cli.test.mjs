@@ -33,3 +33,16 @@ test('the CLI refuses a misspelled option instead of treating it as a value', ()
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /unknown option --aaply/);
 });
+
+test('the help documents --accept, --forget and the exit codes', () => {
+  const result = cli(['--help']);
+  assert.match(result.stdout, /--accept <path>/);
+  assert.match(result.stdout, /--forget <path>/);
+  assert.match(result.stdout, /Exit codes/);
+});
+
+test('the CLI refuses --accept on a command that does not own it', () => {
+  const result = cli(['configure', '.', '--accept', 'README.md']);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /--accept belongs to upgrade, not `configure`/);
+});

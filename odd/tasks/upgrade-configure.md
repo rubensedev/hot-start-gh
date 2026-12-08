@@ -15,8 +15,8 @@ Branch `fix/94-99-upgrade-configure` from `develop`. Delivery: chained or two PR
 ## Tasks
 
 - **T1** — Explore both command groups (gentle-ai-explore). (S1-S6) · route: gentle-ai-explore · status: done
-- **T2** — Group A: #94 version guard and generated docs, then #96 accept/forget, in `upgrade`. (S1-S3, S7) · route: gentle-ai-worker (one writer: the two groups share args.mjs, bin, README and manifest.mjs, so they are not independent; sequential, A first) · status: running · commit:
-- **T3** — Group B: #95 scripts detection, #97 docs workflow/checker and router rule, #99 print/next/force preview, in `configure`. (S4-S6) · route: gentle-ai-worker after group A is merged (same shared files) · status: pending · commit:
+- **T2** — Group A: #94 version guard and generated docs, then #96 accept/forget, in `upgrade`. (S1-S3, S7) · route: gentle-ai-worker (one writer: the two groups share args.mjs, bin, README and manifest.mjs, so they are not independent; sequential, A first), then independent gentle-ai-verify · status: done · commit: see PR
+- **T3** — Group B: #95 scripts detection, #97 docs workflow/checker and router rule, #99 print/next/force preview, in `configure`. (S4-S6) · route: gentle-ai-worker after group A is merged (same shared files) · status: pending · note: `configure` must also keep `ignored` — already done in group A, only needs to stay covered · commit:
 - **T4** — Reconcile shared files (args, index, README, help), full checks, PR(s). (S1-S6) · route: inline · status: pending
 
 ## Log
@@ -24,3 +24,5 @@ Branch `fix/94-99-upgrade-configure` from `develop`. Delivery: chained or two PR
 - **L1** (verbatim): «Lote 4: upgrade y configure (P2) 9. #94: un CLI antiguo rebaja baseVersion. Es el más grave del grupo porque corrompe el manifiesto. 10. #96: aceptar conflictos y borrados en upgrade. Depende de #94 porque ambos tocan baseline y versión. 11. #95 y #97: configure lee los scripts del proyecto y no genera docs.yml sin su checker. Requieren #77 ya resuelto. 12. #99: dry-run y next steps en configure.»
 - **L2** — Approval recorded: `node tools/approve-issue.mjs 94 95 96 97 99 --instruction "Lote 4: upgrade y configure (P2) — #94, #96, #95, #97 y #99"`.
 - **L3** — Exploration (task mxejiyhc): both groups edit `src/args.mjs`, `bin/hot-start-gh.mjs`, `README.md`, `src/manifest.mjs`; `src/plan.mjs` passes builders only `{answers, add}`. Conclusion: no parallel writers; one writer per group, sequential.
+- **L4** — Group A writer (task mxejniwx): 215 pass, RED seen per behaviour; disclosed that `--accept`/`--forget` write without `--apply`, and that `configure` dropped `ignored`.
+- **L5** — Independent verification (task mxejt5cs, Risk item 1 and 3): S1, S2, S3, S7(a)(b)(c)(e) pass; S7(d) pass with findings. Two findings fixed by the parent before commit: (1) `configure` re-created forgotten paths and discarded `ignored` (reproduced without `--force`), fixed in `configure.mjs` with a regression test; (2) the dry run printed "Nothing was written" after an `--accept`/`--forget` write, fixed in `upgrade.mjs`, help text and README. Recommended against gating them on `--apply`, because advice-then-accept and CI `--check` would silently no-op. Not verifiable: a layer flip that stops generating a forgotten path. Observed: `npm test` 217 pass, 0 fail; `check-docs` ok.

@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import { basename } from 'node:path';
 import { buildPlan } from '../plan.mjs';
-import { BASELINE_DIR, MANIFEST_FILE, buildManifest, parseManifest, sameContent, serializeManifest } from '../manifest.mjs';
+import { BASELINE_DIR, MANIFEST_FILE, assertCliNotOlder, buildManifest, parseManifest, sameContent, serializeManifest } from '../manifest.mjs';
 import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from '../questions.mjs';
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { listEntries, readIfExists, writeText } from '../fs.mjs';
@@ -24,6 +24,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
 
   const previousText = await readIfExists(join(target, MANIFEST_FILE));
   const previous = previousText ? parseManifest(previousText) : null;
+  if (previous) assertCliNotOlder(baseVersion, previous.baseVersion);
 
   // Precedence: flags, then a config file, then the answers this project
   // already recorded, then the defaults. Re-running configure must not reset
@@ -74,7 +75,12 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
   const inCorpus = (path) =>
     (routerConflicts && (path.startsWith('docs/') || corpusPaths.includes(path))) || false;
 
+  // Paths the project asked to stop managing (`upgrade --forget`) are never
+  // written, recorded or re-created here.
+  const ignored = new Set(previous?.ignored ?? []);
+
   for (const [path, content] of plan.files) {
+    if (ignored.has(path)) continue;
     if (inCorpus(path)) {
       skipped.push({ path, reason: 'the project already owns docs/index.md; the generated corpus was skipped' });
       continue;
@@ -107,7 +113,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
     skipped.push({ path, reason: 'already exists with different content; left untouched' });
   }
 
-  const owned = plan.files;
+  const owned = new Map([...plan.files].filter(([path]) => !ignored.has(path)));
   const manifest = buildManifest({
     version: baseVersion,
     answers: { ...(previous?.answers ?? {}), ...answers },
@@ -121,6 +127,7 @@ export async function runConfigure({ args, flags, baseVersion, out = console, as
       if (!manifest.managed[path]) manifest.managed[path] = hash;
     }
   }
+  if (ignored.size > 0) manifest.ignored = [...ignored].sort();
   await writeText(join(target, MANIFEST_FILE), serializeManifest(manifest));
 
   out.log(`${created.length} file(s) created, ${identical.length} already correct, ${skipped.length} skipped`);

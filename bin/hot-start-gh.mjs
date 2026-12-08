@@ -50,6 +50,8 @@ Behaviour
   --init-git                    new: run git init and install the hooks
   --apply                       upgrade: write the changes (dry run by default)
   --check                       upgrade: exit 2 when anything is pending
+  --accept <path>               upgrade: keep your edit of a conflicting file (writes at once, no --apply)
+  --forget <path>               upgrade: stop managing a file you deleted on purpose (writes at once)
   --field <key=value>           upgrade: answer a question added by this version
   --json                        machine-readable summary where supported
 

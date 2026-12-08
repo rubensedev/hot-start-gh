@@ -73,3 +73,14 @@ test('a flag is refused by the commands that do not use it', () => {
   assert.throws(() => assertFlagsFor('new', { apply: true }), /--apply belongs to upgrade/);
   assert.doesNotThrow(() => assertFlagsFor('upgrade', { check: true }));
 });
+
+test('--accept and --forget take a path and belong to upgrade only', () => {
+  const parsed = parseArgs(['upgrade', '.', '--accept', 'README.md', '--forget', 'docs/a.md']);
+  assert.equal(parsed.flags.accept, 'README.md');
+  assert.equal(parsed.flags.forget, 'docs/a.md');
+  assert.deepEqual(parsed.args, ['.']);
+  assert.throws(() => parseArgs(['upgrade', '--accept']), /--accept needs a value/);
+  assert.throws(() => assertFlagsFor('configure', { accept: 'x' }), /--accept belongs to upgrade, not `configure`/);
+  assert.throws(() => assertFlagsFor('new', { forget: 'x' }), /--forget belongs to upgrade, not `new`/);
+  assert.doesNotThrow(() => assertFlagsFor('upgrade', { accept: 'x', forget: 'y' }));
+});
