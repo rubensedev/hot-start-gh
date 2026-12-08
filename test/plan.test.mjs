@@ -61,6 +61,7 @@ const okResult = (data) => ({ ok: true, code: 0, stdout: typeof data === 'string
 // The labels GitHub creates in every new repository. They duplicate this
 // taxonomy under different names, so the taxonomy replaces them.
 const GITHUB_DEFAULTS = [
+  'accessibility',
   'bug',
   'documentation',
   'duplicate',
@@ -436,33 +437,41 @@ test('a single-branch release layout does not invent a sync pull request into it
   );
 });
 
-test('a Node release layer ships Trusted Publisher publish.yml without an npm token', () => {
+test('a Node release layer publishes from release.yml with Trusted Publisher, without an npm token', () => {
   const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'npm' }), { baseVersion: '0.2.0' });
-  const publish = generated.files.get('.github/workflows/publish.yml');
-  assert.ok(publish, 'publish.yml is part of the Node release layer');
-  assert.match(publish, /id-token:\s*write/, 'OIDC permission is required for Trusted Publisher');
-  assert.match(publish, /environment:\s*npm/, 'the job uses the npm GitHub Environment');
-  assert.match(publish, /registry-url:\s*'https:\/\/registry\.npmjs\.org'/, 'setup-node targets the npm registry');
-  assert.match(publish, /npm publish/, 'the job publishes the package');
-  assert.equal(
-    /NODE_AUTH_TOKEN\s*:|NPM_TOKEN\s*:|secrets\.(NODE_AUTH_TOKEN|NPM_TOKEN)/.test(publish),
-    false,
-    'no long-lived npm token belongs in env or secrets',
-  );
-  assert.match(publish, /release:\r?\n\s+types:\s*\[published\]/, 'publish runs after the GitHub Release exists');
+  const workflow = generated.files.get('.github/workflows/release.yml');
 
-  const doc = generated.files.get('docs/knowledge/releases.md');
-  assert.match(doc, /Trusted Publisher/, 'the release doc names Trusted Publisher');
-  assert.match(doc, /publish\.yml/, 'and the workflow filename Trusted Publisher must match');
-});
-
-test('a non-Node release layout does not ship an npm publish workflow', () => {
-  const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
   assert.equal(
     generated.files.has('.github/workflows/publish.yml'),
     false,
-    'without a package manager there is nothing to publish to npm',
+    'a standalone publish.yml on: release never runs for a release created with GITHUB_TOKEN',
   );
+  assert.match(workflow, /\n  publish:\n/, 'the publish job is part of the release workflow');
+  assert.match(workflow, /needs: release-please/, 'it waits for release-please');
+  assert.match(workflow, /release_created == 'true'/, 'it runs only when a release was created');
+  assert.match(workflow, /id-token:\s*write/, 'OIDC permission is required for Trusted Publisher');
+  assert.match(workflow, /environment:\s*npm/, 'the job uses the npm GitHub Environment');
+  assert.match(workflow, /registry-url:\s*'https:\/\/registry\.npmjs\.org'/, 'setup-node targets the npm registry');
+  assert.match(workflow, /ref: \$\{\{ needs\.release-please\.outputs\.tag_name \}\}/, 'it publishes the tag that was just created');
+  assert.match(workflow, /npm publish/, 'the job publishes the package');
+  assert.equal(/NODE_AUTH_TOKEN|NPM_TOKEN/.test(workflow), false, 'Trusted Publisher must not use a long-lived npm token');
+  assert.equal(/^on:\r?\n\s+release:/m.test(workflow), false, 'it is not triggered by a release event');
+  assert.match(workflow, /package\.json'\)\.private/, 'a private package (the scaffold default) skips publishing instead of failing');
+  assert.match(workflow, /steps\.guard\.outputs\.skip != 'true'/);
+  assert.match(workflow, /\[ ! -f package\.json \]/, 'a tag without a package.json skips with a message instead of a confusing install failure');
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /Trusted Publisher/i, 'the release doc documents the npm setup');
+  assert.match(doc, /\| Workflow filename \| `release\.yml` \|/, 'and the workflow filename Trusted Publisher must match');
+  assert.match(doc, /Retarget it to `release\.yml`/, 'projects scaffolded earlier are told to retarget their Trusted Publisher');
+});
+
+test('a non-Node release layout ships no npm publish job', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+
+  assert.equal(generated.files.has('.github/workflows/publish.yml'), false);
+  assert.equal(/npm publish|id-token/.test(workflow), false, 'without a package manager there is nothing to publish to npm');
 });
 
 test('apply-labels builds the taxonomy from the configured levels and removes the GitHub defaults', async () => {
@@ -808,4 +817,161 @@ test('the Project document renders its field options from the configured levels'
   assert.match(doc, /\| `Impact` \| customer, internal \|/, 'the Impact options are the configured levels');
   assert.equal(doc.includes('P0, P1, P2, P3'), false, 'a level nobody configured is not documented');
   assert.match(doc, /`priority:urgent` and `priority:normal`/, 'the contradiction example names configured levels');
+});
+
+test('the sync job recreates a missing integration branch instead of failing on it', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+
+  assert.match(workflow, /branches\/next/, 'the job looks for the integration branch before opening a pull request');
+  assert.match(workflow, /git\/refs/, 'and creates it when it is gone');
+  assert.match(workflow, /ref=refs\/heads\/next/, 'under the integration name');
+  assert.match(workflow, /git\/ref\/heads\/trunk/, 'from the head of the production branch');
+  assert.ok(
+    workflow.indexOf('git/refs') < workflow.indexOf('gh pr create'),
+    'recreation happens first: a pull request needs both branches to exist',
+  );
+
+  const doc = generated.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /delete_branch_on_merge/, 'the release doc names the risk that deletes the integration branch');
+});
+
+test('a scaffold with a package manager writes the package.json its install step and release type need', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const checks = built.files.get('.github/workflows/checks.yml');
+  const releaseConfig = JSON.parse(built.files.get('release-please-config.json'));
+
+  assert.match(checks, /run: npm install/);
+  assert.equal(releaseConfig['release-type'], 'node');
+  assert.ok(built.files.has('package.json'), 'npm install and release-type node both need a package.json');
+
+  const pkg = JSON.parse(built.files.get('package.json'));
+  assert.deepEqual(pkg, { name: 'demo', version: '0.0.0', private: true, type: 'module' });
+});
+
+test('a scaffold without a package manager writes no package.json and releases as simple', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo', packageManager: 'none' }), { baseVersion: '0.2.0' });
+  const releaseConfig = JSON.parse(built.files.get('release-please-config.json'));
+
+  assert.equal(built.files.has('package.json'), false);
+  assert.equal(releaseConfig['release-type'], 'simple');
+});
+
+test('the package.json is written even when only one of CI and release is enabled', () => {
+  const ciOnly = buildPlan(resolveDefaults({ name: 'demo', layers: { release: false } }), { baseVersion: '0.2.0' });
+  const releaseOnly = buildPlan(resolveDefaults({ name: 'demo', layers: { ci: false } }), { baseVersion: '0.2.0' });
+  const neither = buildPlan(resolveDefaults({ name: 'demo', layers: { ci: false, release: false } }), { baseVersion: '0.2.0' });
+
+  assert.ok(ciOnly.files.has('package.json'));
+  assert.ok(releaseOnly.files.has('package.json'));
+  assert.equal(neither.files.has('package.json'), false, 'nothing consumes it');
+});
+
+test('the sync job recreates the integration branch only on a 404, and fails loudly on any other error', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo', defaultBranch: 'trunk', integrationBranch: 'next' }), {
+    baseVersion: '0.2.0',
+  });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  const probe = workflow.indexOf('branches/next');
+  const create = workflow.indexOf('git/refs');
+  const block = workflow.slice(probe, create);
+
+  assert.match(block, /HTTP 404/, 'only a not-found answer means the branch is gone');
+  assert.match(block, /exit 1/, 'a rate limit or a permission error stops the job instead of being read as a missing branch');
+  assert.ok(probe !== -1 && create > probe, 'the probe comes before the creation');
+});
+
+test('the docs state that branch protection needs a public repository or a paid plan', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+
+  for (const path of ['docs/knowledge/branches.md', 'docs/knowledge/github-setup.md']) {
+    assert.match(built.files.get(path), /free plan/i, `${path} names the plan requirement`);
+  }
+});
+
+test('the first release starts below 1.0.0, as the release policy promises', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const config = JSON.parse(built.files.get('release-please-config.json'));
+  const manifest = JSON.parse(built.files.get('.release-please-manifest.json'));
+
+  assert.equal(manifest['.'], '0.0.0');
+  assert.equal(config['bump-minor-pre-major'], true, 'a breaking change before 1.0.0 bumps the minor, never the major');
+  assert.equal(config['bump-patch-for-minor-pre-major'], undefined, 'a feature still bumps the minor');
+  assert.equal(
+    config.packages['.']['initial-version'],
+    '0.1.0',
+    'release-please does not count the 0.0.0 manifest entry as a release, so without this the first release is 1.0.0 (observed on a real repository)',
+  );
+
+  const doc = built.files.get('docs/knowledge/releases.md');
+  assert.match(doc, /first release is `0\.1\.0`/, 'the release doc states what the first release will be');
+});
+
+test('the release layer ships a script that lets Actions open the release pull request', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const setup = built.files.get('tools/setup.mjs');
+  const checklist = built.files.get('docs/knowledge/github-setup.md');
+  const releases = built.files.get('docs/knowledge/releases.md');
+
+  assert.ok(built.files.has('tools/setup-actions.mjs'), 'the release layer owns the permission script');
+  assert.equal(built.owners.get('tools/setup-actions.mjs'), 'release');
+  assert.match(setup, /setup-actions\.mjs/, 'the orchestrator runs it');
+  assert.match(checklist, /tools\/setup-actions\.mjs/, 'the checklist has a row for it');
+  assert.match(releases, /setup-actions\.mjs/, 'the release doc points at the script that grants the permission');
+});
+
+test('a scaffold without the release layer ships no permission script', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo', layers: { release: false } }), { baseVersion: '0.2.0' });
+  assert.equal(built.files.has('tools/setup-actions.mjs'), false);
+});
+
+test('the scaffold ships a .gitattributes that keeps text files and hooks on LF', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const attributes = built.files.get('.gitattributes');
+
+  assert.ok(attributes, 'a fresh scaffold has a .gitattributes');
+  assert.match(attributes, /^\* text=auto eol=lf$/m, 'text files keep LF, so hooks and recorded hashes survive a checkout');
+  for (const extension of ['png', 'ico', 'woff2']) {
+    assert.match(attributes, new RegExp(`^\\*\\.${extension} binary$`, 'm'), `${extension} files are binary`);
+  }
+  assert.equal(built.owners.get('.gitattributes'), 'docs', 'it is owned by a layer, so disabling that layer removes it');
+});
+
+test('README, AGENTS and CONTRIBUTING tell how to upgrade with a pinned version, without embedding it', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '7.8.9' });
+  for (const path of ['README.md', 'AGENTS.md', 'CONTRIBUTING.md']) {
+    const text = generated.files.get(path);
+    assert.ok(text, `${path} is generated`);
+    assert.ok(text.includes('npx hot-start-gh@'), `${path} names the pinned command`);
+    assert.ok(text.includes('hot-start-gh.json'), `${path} says where the version lives`);
+    assert.ok(text.includes('--apply'), `${path} mentions --apply`);
+    assert.equal(text.includes('7.8.9'), false, `${path} does not embed the version`);
+    assert.equal(/\{\{\w+\}\}/.test(text), false, `${path} leaves no placeholder`);
+  }
+});
+
+test('the branch protection docs describe the admin bypass the code really allows', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const tool = built.files.get('tools/setup-branches.mjs');
+  const doc = built.files.get('docs/knowledge/branches.md');
+
+  assert.match(tool, /enforce_admins: false/, 'the protection the script applies lets administrators bypass it');
+  assert.equal(/Admins are not exempt/.test(doc), false, 'the doc must not promise what enforce_admins: false does not deliver');
+  assert.match(doc, /\*\*Admins can bypass it\.\*\*/, 'the doc says plainly that a repository admin can bypass the protection');
+});
+
+test('the release workflow opens its pull requests with RELEASE_TOKEN and falls back to GITHUB_TOKEN', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  const workflow = generated.files.get('.github/workflows/release.yml');
+  assert.match(workflow, /token: \$\{\{ secrets\.RELEASE_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}/, 'release-please gets the token');
+  assert.match(workflow, /GH_TOKEN: \$\{\{ secrets\.RELEASE_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}/, 'the sync pull request gets it too');
+  assert.match(generated.files.get('docs/knowledge/releases.md'), /RELEASE_TOKEN/, 'the document explains the secret');
+});
+
+test('the triage workflow and the setup guide name read:org next to the project scope for PROJECT_TOKEN (#125)', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+  assert.match(generated.files.get('.github/workflows/triage.yml'), /read:org/);
+  assert.match(generated.files.get('docs/knowledge/github-setup.md'), /`project` \*\*and\*\* `read:org`/);
 });

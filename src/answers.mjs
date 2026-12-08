@@ -19,6 +19,10 @@ export function answersFromFlags(flags = {}) {
       continue;
     }
     const value = flags[question.flag];
+    if (question.type === 'confirm' && (value === true || value === false)) {
+      answers[question.id] = value;
+      continue;
+    }
     if (value === undefined || value === true || value === false) continue;
     answers[question.id] = String(value);
   }
@@ -31,8 +35,18 @@ export function answersFromFlags(flags = {}) {
 
 export async function readConfigFile(path) {
   if (!path) return {};
-  const text = await readFile(path, 'utf8');
-  const parsed = JSON.parse(text);
+  let text;
+  try {
+    text = await readFile(path, 'utf8');
+  } catch (error) {
+    throw new Error(`--config ${path}: cannot read the file (${error.message})`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`--config ${path}: invalid JSON (${error.message})`);
+  }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`${path}: expected a JSON object`);
   }

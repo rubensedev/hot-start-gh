@@ -6,7 +6,7 @@ import { askAnswers, resolveDefaults, unrunnableCommands, validateAnswers } from
 import { answersFromFlags, mergeAnswers, readConfigFile } from '../answers.mjs';
 import { exists, listEntries, writeText } from '../fs.mjs';
 
-function nextSteps(answers, dir, initGit) {
+export function nextSteps(answers, dir, initGit) {
   const steps = [`cd ${basename(dir)}`];
   if (answers.layers?.docs) steps.push('node tools/check-docs.mjs');
   if (!initGit) steps.push('git init');
@@ -27,7 +27,7 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const entries = await listEntries(target);
   const blocking = (entries ?? []).filter((entry) => entry !== '.git' && entry !== '.gitignore');
 
-  if (entries !== null && blocking.length > 0 && flags.force !== true) {
+  if (entries !== null && blocking.length > 0 && flags.force !== true && flags.print !== true) {
     throw new Error(
       `${target} already has files (${blocking.slice(0, 5).join(', ')}${blocking.length > 5 ? ', ...' : ''}). ` +
         'Use `configure` to adopt an existing project, or --force to write anyway.',
@@ -37,18 +37,18 @@ export async function runNew({ args, flags, baseVersion, out = console, ask = nu
   const config = await readConfigFile(flags.config);
   const merged = mergeAnswers(config, answersFromFlags(flags));
   const answers = ask
-    ? await askAnswers({ given: merged, defaults: { name: merged.name ?? basename(target) }, ask })
+    ? await askAnswers({ given: merged, defaults: { name: merged.name ?? basename(target) }, ask, report: (message) => out.log(message) })
     : resolveDefaults({ ...merged, name: merged.name ?? basename(target) });
 
   const problems = validateAnswers(answers);
   if (problems.length > 0) {
-    throw new Error(`the answers are incomplete:\n  ${problems.join('\n  ')}`);
+    throw new Error(`invalid answers:\n  ${problems.join('\n  ')}`);
   }
 
   const unrunnable = unrunnableCommands(answers, { hasPackageJson: false });
   if (unrunnable.length > 0) {
     throw new Error(
-      `a fresh scaffold writes no package.json, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
+      `a fresh scaffold defines no package.json scripts, so these cannot work:\n  ${unrunnable.join('\n  ')}\n\n` +
         'Answer the command itself (for example --test-command "node --test"), leave them empty, ' +
         'or run `configure` inside a project that already has a package.json.',
     );

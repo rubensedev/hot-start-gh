@@ -16,6 +16,7 @@ Read this before searching anything else. Every question has exactly one owning 
 | Which branches exist, and how are they protected? | [branches.md](knowledge/branches.md) |
 | How is a release cut? | [releases.md](knowledge/releases.md) |
 | How is the package published to npm? | [releases.md](knowledge/releases.md) |
+| How do I smoke-test the GitHub layer against a real repository? | [e2e.md](knowledge/e2e.md) |
 | Where does an agent start? | [AGENTS.md](../AGENTS.md) |
 
 ## Lookup rules

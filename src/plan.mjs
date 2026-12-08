@@ -68,7 +68,20 @@ export function buildPlan(answers, { baseVersion, builders = LAYER_BUILDERS } = 
     enabled.push(layerId);
   }
 
+  // Two layers read this file and neither owns it: CI runs `<manager> install`
+  // and release-please with `release-type: node` refuses a tree without it.
+  // Written here, once, so enabling either layer never leaves the other half out.
+  const consumer = ['ci', 'release'].find((id) => answers.layers?.[id]);
+  if (consumer && answers.packageManager && answers.packageManager !== 'none') {
+    add(consumer, 'package.json', packageJson(answers));
+  }
+
   return { baseVersion, answers, files, owners, layers: enabled };
+}
+
+function packageJson(answers) {
+  const pkg = { name: answers.name, version: '0.0.0', private: true, type: 'module' };
+  return `${JSON.stringify(pkg, null, 2)}\n`;
 }
 
 export function planPaths(plan) {

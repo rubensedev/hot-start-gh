@@ -74,9 +74,16 @@ export function taxonomyVars(answers = {}) {
   };
 }
 
+// The answers to a yes/no question. Typed by habit at a list question, they
+// were once accepted as the only level (#92).
+const YES_NO = /^(y|n|yes|no)$/i;
+
 function levelProblem(value) {
   const levels = levelList(value);
   if (levels.length === 0) return 'name at least one level';
+  const yesNo = levels.find((level) => YES_NO.test(level));
+  if (yesNo) return `"${yesNo}" is not a level; this is a comma-separated list, not a yes/no question (for example P0,P1,P2)`;
+  if (levels.length < 2) return `"${levels[0]}" is a single level; name at least two, separated by commas`;
   const spaced = levels.find((level) => /\s/.test(level));
   if (spaced) return `"${spaced}" has whitespace; a level is a single token`;
   const duplicate = levels.find((level, index) => levels.indexOf(level) !== index);
@@ -84,11 +91,47 @@ function levelProblem(value) {
   return null;
 }
 
-function memberProblem(value, answers, levelsId) {
+function memberProblem(value, answers, levelsId, noun) {
+  // A list that is itself invalid is reported on the list, not twice for its default.
+  if (levelProblem(answers[levelsId]) !== null) return null;
   const levels = levelList(answers[levelsId]);
-  // An empty list is reported on the list itself, not twice for its default.
-  if (levels.length === 0) return null;
-  return levels.includes(String(value).trim()) ? null : `"${value}" is not one of ${levels.join(', ')}`;
+  return levels.includes(String(value).trim())
+    ? null
+    : `"${value}" is not one of the ${noun} levels you entered (${levelsId}): ${levels.join(', ')}`;
+}
+
+/**
+ * Derive a default from a list: the shipped value when it is one of the levels,
+ * otherwise the level `pick` chooses. An unusable list falls back to the shipped value.
+ */
+function derivedLevel(answers, levelsId, shipped, pick) {
+  const levels = levelProblem(answers[levelsId]) === null ? levelList(answers[levelsId]) : [];
+  if (levels.length === 0 || levels.includes(shipped)) return shipped;
+  return pick(levels);
+}
+
+/**
+ * The rules of `git check-ref-format --branch`, so a name that git would refuse
+ * is refused here instead of reaching a workflow or a hook.
+ */
+export function branchProblem(value) {
+  const name = String(value);
+  const shown = JSON.stringify(name);
+  if (/[\s\x00-\x1f\x7f]/.test(name)) return `${shown} is not a valid git branch name: it has whitespace or control characters`;
+  const bad = name.match(/[~^:?*[\\]/);
+  if (bad) return `${shown} is not a valid git branch name: "${bad[0]}" is not allowed`;
+  if (name.includes('..')) return `${shown} is not a valid git branch name: ".." is not allowed`;
+  if (name.includes('@{') || name === '@') return `${shown} is not a valid git branch name: "@{" and a lone "@" are not allowed`;
+  if (name.startsWith('-')) return `${shown} is not a valid git branch name: it cannot start with "-"`;
+  if (name.startsWith('/') || name.endsWith('/') || name.includes('//')) {
+    return `${shown} is not a valid git branch name: it has an empty path component`;
+  }
+  if (name.endsWith('.')) return `${shown} is not a valid git branch name: it cannot end with "."`;
+  const component = name.split('/').find((part) => part.startsWith('.') || part.endsWith('.lock'));
+  if (component !== undefined) {
+    return `${shown} is not a valid git branch name: a component cannot start with "." or end with ".lock"`;
+  }
+  return null;
 }
 
 /**
@@ -146,7 +189,7 @@ export const QUESTIONS = [
     type: 'text',
     prompt: 'Default branch',
     default: 'main',
-    validate: (value) => (value.trim() ? null : 'a default branch is required'),
+    validate: (value) => (value.trim() ? branchProblem(value) : 'a default branch is required'),
   },
   {
     id: 'integrationBranch',
@@ -154,6 +197,7 @@ export const QUESTIONS = [
     type: 'text',
     prompt: 'Integration branch (empty to use the default branch)',
     default: 'develop',
+    validate: (value) => branchProblem(value),
   },
   {
     id: 'packageManager',
@@ -168,6 +212,10 @@ export const QUESTIONS = [
     flag: 'test-command',
     type: 'text',
     prompt: 'Command that runs the tests (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   {
@@ -175,6 +223,10 @@ export const QUESTIONS = [
     flag: 'lint-command',
     type: 'text',
     prompt: 'Command that lints (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   {
@@ -182,6 +234,10 @@ export const QUESTIONS = [
     flag: 'build-command',
     type: 'text',
     prompt: 'Command that builds (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   // The layers come before the questions that depend on them: asking for a
@@ -203,6 +259,7 @@ export const QUESTIONS = [
     flag: 'priority-levels',
     type: 'text',
     prompt: 'Priority levels, highest first (comma-separated)',
+    list: true,
     default: SHIPPED_LEVELS.priorityLevels,
     when: (answers) => answers.layers?.labels === true,
     validate: (value) => levelProblem(value),
@@ -212,6 +269,7 @@ export const QUESTIONS = [
     flag: 'impact-levels',
     type: 'text',
     prompt: 'Impact levels (comma-separated)',
+    list: true,
     default: SHIPPED_LEVELS.impactLevels,
     when: (answers) => answers.layers?.labels === true,
     validate: (value) => levelProblem(value),
@@ -221,18 +279,23 @@ export const QUESTIONS = [
     flag: 'default-priority',
     type: 'text',
     prompt: 'Priority level marked as a common suggestion (not auto-applied to issues)',
-    default: SHIPPED_LEVELS.defaultPriority,
+    // Not asked (#93): derived from the levels, still settable by flag or config.
+    ask: false,
+    default: (answers) =>
+      derivedLevel(answers, 'priorityLevels', SHIPPED_LEVELS.defaultPriority, (levels) => levels[Math.floor(levels.length / 2)]),
     when: (answers) => answers.layers?.labels === true,
-    validate: (value, answers) => memberProblem(value, answers, 'priorityLevels'),
+    validate: (value, answers) => memberProblem(value, answers, 'priorityLevels', 'priority'),
   },
   {
     id: 'defaultImpact',
     flag: 'default-impact',
     type: 'text',
     prompt: 'Impact level marked as a common suggestion (not auto-applied to issues)',
-    default: SHIPPED_LEVELS.defaultImpact,
+    ask: false,
+    default: (answers) =>
+      derivedLevel(answers, 'impactLevels', SHIPPED_LEVELS.defaultImpact, (levels) => levels[levels.length - 1]),
     when: (answers) => answers.layers?.labels === true,
-    validate: (value, answers) => memberProblem(value, answers, 'impactLevels'),
+    validate: (value, answers) => memberProblem(value, answers, 'impactLevels', 'impact'),
   },
   {
     id: 'requireIssueReference',
@@ -273,6 +336,22 @@ export const QUESTIONS = [
   },
 ];
 
+const LEGACY_LAYER_KEY = /^layer:/;
+
+/** Whether answers still carry the `layer:<id>` copies older versions wrote. */
+export function hasLegacyLayerKeys(answers = {}) {
+  return Object.keys(answers).some((key) => LEGACY_LAYER_KEY.test(key));
+}
+
+/**
+ * A layer toggle lives once, in `answers.layers.<id>`. Manifests written by
+ * older versions also hold a `layer:<id>` copy, which could disagree with it
+ * (#87); `layers` wins, so the copies are dropped.
+ */
+export function stripLegacyLayerKeys(answers = {}) {
+  return Object.fromEntries(Object.entries(answers).filter(([key]) => !LEGACY_LAYER_KEY.test(key)));
+}
+
 export function layerDefaults() {
   return Object.fromEntries(LAYERS.map((layer) => [layer.id, true]));
 }
@@ -286,7 +365,7 @@ export function visibleQuestions(answers) {
  * both produce a complete answer set.
  */
 export function resolveDefaults(answers = {}) {
-  const resolved = { ...answers };
+  const resolved = stripLegacyLayerKeys(answers);
   if (!resolved.layers) {
     resolved.layers = layerDefaults();
   } else {
@@ -294,13 +373,57 @@ export function resolveDefaults(answers = {}) {
   }
   for (let pass = 0; pass < 3; pass += 1) {
     for (const question of visibleQuestions(resolved)) {
-      if (resolved[question.id] !== undefined) continue;
+      if (question.layer || resolved[question.id] !== undefined) continue;
       const fallback = typeof question.default === 'function' ? question.default(resolved) : question.default;
       if (fallback === undefined) continue;
       resolved[question.id] = fallback;
     }
   }
   return resolved;
+}
+
+/**
+ * Attempts a list answer gets before the run gives up (#92).
+ */
+export const MAX_ATTEMPTS = 5;
+
+/**
+ * What is wrong with one typed answer, or null. The same rules validateAnswers
+ * applies at the end, applied here while the person is still at the prompt
+ * (#126): an empty answer is left to the defaults, except the project name.
+ */
+function answerProblem(question, value, resolved) {
+  if (typeof value !== 'string') return null;
+  if (value === '') return question.id === 'name' ? 'a project name is required' : null;
+  if (question.type === 'select' && !question.choices.includes(value)) {
+    return `"${value}" is not one of ${question.choices.join(', ')}`;
+  }
+  return typeof question.validate === 'function' ? question.validate(value, resolved) : null;
+}
+
+/**
+ * Ask one question. A refused answer is reported with its reason and asked
+ * again, so a slip never discards the answers before it, and nothing typed here
+ * can fail the run at the very end.
+ */
+async function askOne({ question, current, ask, resolved, report }) {
+  let problem = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    let value;
+    try {
+      value = await ask(question, current, problem);
+      problem = value === undefined ? null : answerProblem(question, value, resolved);
+    } catch (error) {
+      // The asker refuses a select outside its choices with an ArgError that
+      // already names the question; anything else is a real failure.
+      // By name: args.mjs imports this module, so the class cannot be imported here.
+      if (error?.name !== 'ArgError') throw error;
+      problem = error.message.replace(`${question.id}: `, '');
+    }
+    if (problem === null) return value;
+    if (attempt < MAX_ATTEMPTS && typeof report === 'function') report(`${question.id}: ${problem}`);
+  }
+  throw new Error(`${question.id}: ${problem} (gave up after ${MAX_ATTEMPTS} attempts)`);
 }
 
 /**
@@ -311,7 +434,7 @@ export function resolveDefaults(answers = {}) {
  * A question can reveal another one (the Project title only exists when the
  * Project layer is on), so the walk repeats until a pass asks nothing new.
  */
-export async function askAnswers({ given = {}, defaults = {}, ask }) {
+export async function askAnswers({ given = {}, defaults = {}, ask, report = null }) {
   const resolved = resolveDefaults({ ...defaults, ...given });
   const answered = new Set(Object.keys(given).filter((key) => given[key] !== undefined && key !== 'layers'));
   for (const [layer, value] of Object.entries(given.layers ?? {})) {
@@ -325,13 +448,23 @@ export async function askAnswers({ given = {}, defaults = {}, ask }) {
       // start: turning a layer off must remove its questions from this run.
       const visible = typeof question.when === 'function' ? question.when(resolved) : true;
       if (!visible || answered.has(question.id)) continue;
-      const current = resolved[question.id];
-      const value = await ask(question, current);
+      if (question.ask === false) {
+        // Derived, never asked: it follows the answers given so far. A stored
+        // value is kept only while it still fits them.
+        const stored = defaults[question.id];
+        const keep = stored !== undefined && stored !== '' && question.validate?.(String(stored), resolved) == null;
+        const derived = typeof question.default === 'function' ? question.default(resolved) : question.default;
+        resolved[question.id] = keep ? stored : derived;
+        continue;
+      }
+      const current = question.layer ? resolved.layers[question.layer] : resolved[question.id];
+      const value = await askOne({ question, current, ask, resolved, report });
       answered.add(question.id);
       if (value === undefined) continue;
-      resolved[question.id] = value;
       if (question.layer) {
         resolved.layers = { ...resolved.layers, [question.layer]: value };
+      } else {
+        resolved[question.id] = value;
       }
       askedSomething = true;
     }

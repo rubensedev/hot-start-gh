@@ -68,7 +68,7 @@ function parseArgs(argv, out, err) {
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space — a label description, a project title — arrives as several
 // arguments and `gh` answers with its usage text instead of doing the work.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
@@ -77,10 +77,17 @@ function windowsSafe(args) {
 
 // The default backend: run the real `gh`. Everything that talks to GitHub goes
 // through this wrapper so `main` can be handed a fake one by a test.
-function gh(args, body = null) {
+//
+// `gh api` reads a request body from stdin only when told to with
+// `--input -`; without it the body is silently dropped and GitHub answers 422.
+export function gh(args, body = null, spawn = spawnSync) {
   const options = { encoding: 'utf8', shell: process.platform === 'win32' };
-  if (body !== null) options.input = JSON.stringify(body);
-  const result = spawnSync('gh', windowsSafe(args), options);
+  const argv = [...args];
+  if (body !== null) {
+    options.input = JSON.stringify(body);
+    argv.push('--input', '-');
+  }
+  const result = spawn('gh', windowsSafe(argv), options);
   const stdout = (result.stdout || '').trim();
   const stderr = (result.stderr || '').trim();
   return { ok: !result.error && result.status === 0, code: result.status, stdout, stderr, error: result.error };
@@ -92,6 +99,23 @@ function parseJson(text, fallback) {
   } catch {
     return fallback;
   }
+}
+
+// GitHub does not offer branch protection on private repositories of a free
+// account. That is a property of the plan, not a missing permission, so it is
+// reported on its own instead of with the admin hint.
+const PLAN_LIMIT = /upgrade to github pro|make this repository public/i;
+
+function isPlanLimit(detail) {
+  return PLAN_LIMIT.test(String(detail ?? ''));
+}
+
+function planLimitation(branch) {
+  return (
+    `limitation: branch protection is not available for ${branch}: GitHub does not offer it for private repositories on a free plan.\n` +
+    '  options: make the repository public, upgrade the plan, or accept it. Without protection a merge can delete the integration branch;\n' +
+    '  the release workflow recreates it from the default branch.\n'
+  );
 }
 
 function permissionHint(detail) {
@@ -130,6 +154,7 @@ export function main({ argv = process.argv.slice(2), gh: ghBackend = gh, out = p
 function run(options, ctx) {
   const { gh, out } = ctx;
   const pending = [];
+  const limitations = [];
 
   const view = gh(['repo', 'view', '--json', 'owner,name,defaultBranchRef']);
   if (!view.ok) fail(ctx, 'cannot read the repository', view.stderr || view.error);
@@ -182,6 +207,11 @@ function run(options, ctx) {
   // 3. Protection on both long-lived branches.
   for (const branch of branches) {
     const current = gh(['api', `${repoPath}/branches/${branch}/protection`]);
+    if (!current.ok && isPlanLimit(current.stderr || current.error)) {
+      limitations.push(branch);
+      out.write(planLimitation(branch));
+      continue;
+    }
     const settings = current.ok ? parseJson(current.stdout, {}) : null;
     const satisfied =
       settings !== null &&
@@ -198,13 +228,19 @@ function run(options, ctx) {
     if (options.check) continue;
 
     const applied = gh(['api', '-X', 'PUT', `${repoPath}/branches/${branch}/protection`], PROTECTION);
+    if (!applied.ok && isPlanLimit(applied.stderr || applied.error)) {
+      limitations.push(branch);
+      pending.pop();
+      out.write(planLimitation(branch));
+      continue;
+    }
     if (!applied.ok) fail(ctx, `cannot protect ${branch}`, applied.stderr || applied.error);
     out.write(`protection: ${branch} requires a pull request, forbids force-push and deletion\n`);
   }
 
   if (options.check) {
     if (pending.length === 0) {
-      out.write('branches: up to date\n');
+      out.write(limitations.length ? 'branches: up to date, with a known limitation\n' : 'branches: up to date\n');
       return 0;
     }
     for (const item of pending) out.write(`pending: ${item}\n`);
@@ -212,7 +248,7 @@ function run(options, ctx) {
     return 2;
   }
 
-  out.write('branches: setup complete\n');
+  out.write(limitations.length ? 'branches: setup complete, with a known limitation (see above)\n' : 'branches: setup complete\n');
   return 0;
 }
 

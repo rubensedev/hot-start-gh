@@ -7,6 +7,8 @@ export {
   hash,
   normalizePath,
   parseManifest,
+  compareVersions,
+  assertCliNotOlder,
   serializeManifest,
   ManifestError,
 } from './manifest.mjs';
