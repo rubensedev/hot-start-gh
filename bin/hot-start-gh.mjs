@@ -44,7 +44,8 @@ Layers (all enabled by default)
 
 Behaviour
   --yes                         accept every default, never ask
-  --print                       list the files without writing them
+  --print                       list the files without writing them (new, configure)
+                                configure: --print --force previews what --force would replace
   --force                       new: write into a non-empty directory
                                 configure: replace files that already exist
   --init-git                    new: run git init and install the hooks

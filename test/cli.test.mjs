@@ -46,3 +46,26 @@ test('the CLI refuses --accept on a command that does not own it', () => {
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /--accept belongs to upgrade, not `configure`/);
 });
+
+test('configure --print writes nothing through the CLI', async () => {
+  await withTempDir(async (dir) => {
+    await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'x', scripts: { test: 'node --test' } }));
+    const result = cli(['configure', dir, '--print', '--yes', '--name', 'demo']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /create \.github\/workflows\/checks\.yml/);
+    assert.match(result.stdout, /detected: test -> npm test/);
+    assert.deepEqual(await listEntries(dir), ['package.json']);
+  });
+});
+
+test('the CLI still refuses --print for upgrade', () => {
+  const result = cli(['upgrade', '.', '--print']);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /--print belongs to new or configure, not `upgrade`/);
+});
+
+test('the help documents --print for configure and the force preview', () => {
+  const result = cli(['--help']);
+  assert.match(result.stdout, /--print\s+list the files without writing them \(new, configure\)/);
+  assert.match(result.stdout, /--print --force/);
+});
