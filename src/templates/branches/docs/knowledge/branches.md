@@ -60,6 +60,13 @@ node tools/setup-branches.mjs --check  # report only; exit 2 when something is p
 ```
 
 It needs `gh` authenticated with the `repo` scope and admin on the repository.
+
+Branch protection also needs a public repository or a paid plan: GitHub does not
+offer it for private repositories on a free plan. The script then reports a
+**known limitation**, not an error, and exits 0 (also under `--check`), because
+nothing it could do would fix it. The options are to make the repository public,
+upgrade the plan, or accept the risk that a merge deletes the integration branch;
+the release workflow recreates it ([releases.md](releases.md)).
 Running it twice is safe: it reports what already holds and changes nothing.
 
 What the protection says, and why:

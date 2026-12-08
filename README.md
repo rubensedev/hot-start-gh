@@ -74,7 +74,7 @@ How the comparison works: the generated project carries `hot-start-gh.json` — 
 | `github` | Issue forms for features and bugs with pre-flight checks, and a pull request template |
 | `labels` | The label taxonomy — type, status, priority, impact — plus `tools/apply-labels.mjs` |
 | `project` | `tools/setup-project.mjs`, which creates a GitHub Project with `Priority` and `Impact` single-select fields, and the documented triage flow |
-| `branches` | `tools/setup-branches.mjs`: the integration branch exists, both long-lived branches require a pull request and refuse force-push and deletion, and merged pull requests delete their branch |
+| `branches` | `tools/setup-branches.mjs`: the integration branch exists, both long-lived branches require a pull request and refuse force-push and deletion, and merged pull requests delete their branch (protection needs a public repository or a paid plan; on a free private repository the script reports a known limitation) |
 | `ci` | Checks workflow built from your own commands, and a documentation-check workflow |
 | `hooks` | `.githooks/` with conventional-commit validation, lint, pre-push tests and a post-merge cleanup, plus `tools/setup-hooks.mjs` |
 | `release` | release-please configuration, manifest and workflow, with the versioning policy written down |

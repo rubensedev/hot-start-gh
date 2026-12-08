@@ -150,6 +150,10 @@ Creates the integration branch, protects it and the default branch, and enables
 delete-branch-on-merge. It needs `gh` authenticated with the `repo` scope and
 admin on the repository.
 
+On a private repository on a free plan GitHub offers no branch protection. The
+script says so as a known limitation, distinct from a missing permission, and
+exits 0; see [branches.md](branches.md) for the options.
+
 ## Checking the result
 
 ```bash

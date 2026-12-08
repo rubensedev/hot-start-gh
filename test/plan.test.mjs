@@ -859,3 +859,11 @@ test('the package.json is written even when only one of CI and release is enable
   assert.ok(releaseOnly.files.has('package.json'));
   assert.equal(neither.files.has('package.json'), false, 'nothing consumes it');
 });
+
+test('the docs state that branch protection needs a public repository or a paid plan', () => {
+  const built = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '0.2.0' });
+
+  for (const path of ['docs/knowledge/branches.md', 'docs/knowledge/github-setup.md']) {
+    assert.match(built.files.get(path), /free plan/i, `${path} names the plan requirement`);
+  }
+});
