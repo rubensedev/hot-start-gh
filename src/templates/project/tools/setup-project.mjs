@@ -146,6 +146,7 @@ function run(options, ctx) {
       // A check reports the board too: without --sync it used to say "up to date"
       // while open issues were missing, contradicting what the setup guide says.
       for (const item of unboard(ctx, project, ownerLogin)) pending.push(`issue ${item} is not on the board`);
+      for (const change of divergences(ctx, project, ownerLogin)) pending.push(describe(change));
     }
 
     if (pending.length === 0) {
@@ -225,6 +226,7 @@ function run(options, ctx) {
       if (!added.ok) fail(ctx, `cannot add ${url} to the board`, added.stderr || added.error);
       out.write(`board: added ${url}\n`);
     }
+    reconcile(ctx, project, ownerLogin, fields);
   }
 
   out.write('project setup complete\n');
@@ -267,6 +269,81 @@ function reportAutoAdd(ctx, project, ownerLogin, ownerType) {
       `  ${base}/projects/${project.number}/workflows\n` +
       '  filter: is:issue is:open. Until then, `node tools/setup-project.mjs --sync` is the catch-up.\n',
   );
+}
+
+const OPTION_NAMES = (field) => new Set(field.options);
+
+function describe(change) {
+  return change.kind === 'fill'
+    ? `issue #${change.number}: field "${change.field}" is empty but its label says ${change.value}`
+    : `issue #${change.number}: field "${change.field}" says ${change.value} but its label says ${change.label}`;
+}
+
+/**
+ * Where an issue's `priority:*` / `impact:*` label and its Project field
+ * disagree. The field is the source of truth, so an empty field is filled from
+ * the label (the label was all anyone had set) and a field that holds another
+ * answer wins: the label is the one corrected. Reading is separate from
+ * writing so `--check` and `--sync` agree on what is pending.
+ */
+function divergences(ctx, project, ownerLogin) {
+  const { gh } = ctx;
+  const items = gh(['project', 'item-list', String(project.number), '--owner', ownerLogin, '--format', 'json', '--limit', '500']);
+  if (!items.ok) fail(ctx, 'cannot list the board items', items.stderr || items.error);
+  const changes = [];
+  for (const item of parseJson(items.stdout, { items: [] }).items ?? []) {
+    const number = item.content?.number;
+    if (!number) continue;
+    const labels = item.labels ?? [];
+    for (const field of FIELDS) {
+      const prefix = `${field.name.toLowerCase()}:`;
+      const known = OPTION_NAMES(field);
+      const fromLabels = labels.filter((name) => name.startsWith(prefix) && known.has(name.slice(prefix.length)));
+      // Two labels on one axis is what the field exists to prevent; there is no
+      // single answer to copy, so nothing is guessed.
+      if (fromLabels.length !== 1) continue;
+      const label = fromLabels[0].slice(prefix.length);
+      const current = item[field.name.toLowerCase()];
+      if (!current) {
+        changes.push({ kind: 'fill', item: item.id, number, field: field.name, value: label, labelName: fromLabels[0] });
+      } else if (current !== label && known.has(current)) {
+        changes.push({ kind: 'relabel', number, field: field.name, value: current, label, labelName: fromLabels[0], newLabel: `${prefix}${current}` });
+      }
+    }
+  }
+  return changes;
+}
+
+function reconcile(ctx, project, ownerLogin, fields) {
+  const { gh, out, err } = ctx;
+  const changes = divergences(ctx, project, ownerLogin);
+  if (changes.length === 0) {
+    out.write('fields: every label and field agree\n');
+    return;
+  }
+  for (const change of changes) {
+    let result;
+    if (change.kind === 'fill') {
+      const field = fields.find((entry) => entry.name === change.field);
+      const option = (field?.options ?? []).find((entry) => entry.name === change.value);
+      if (!field?.id || !option?.id || !project.id) {
+        err.write(`fields: cannot fill "${change.field}" for #${change.number}: no id for the field or option\n`);
+        continue;
+      }
+      result = gh(['project', 'item-edit', '--id', change.item, '--project-id', project.id, '--field-id', field.id, '--single-select-option-id', option.id]);
+    } else {
+      result = gh(['issue', 'edit', String(change.number), '--remove-label', change.labelName, '--add-label', change.newLabel]);
+    }
+    if (!result.ok) {
+      err.write(`fields: could not reconcile #${change.number} ${change.field}: ${(result.stderr || result.error || '').toString().split('\n')[0]}\n`);
+      continue;
+    }
+    out.write(
+      change.kind === 'fill'
+        ? `fields: #${change.number} ${change.field} set to ${change.value} from its label\n`
+        : `fields: #${change.number} label ${change.labelName} corrected to ${change.newLabel} (the field wins)\n`,
+    );
+  }
 }
 
 /**

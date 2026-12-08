@@ -752,3 +752,80 @@ test('setup-project --check exits 0 when every open issue is on the board', asyn
     assert.match(out.text(), /project: up to date/);
   });
 });
+
+// A board with items whose labels and Priority/Impact fields are set per case.
+function fieldsGh(items) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev', type: 'User' }, name: 'demo' });
+    if (args[0] === 'project' && args[1] === 'list') return ok({ projects: [{ title: answers.projectTitle, number: 3, id: 'PVT_1' }] });
+    if (args[0] === 'project' && args[1] === 'field-list') {
+      return ok({
+        fields: [
+          { id: 'F_P', name: 'Priority', options: ['P0', 'P1', 'P2', 'P3'].map((name) => ({ id: `O_${name}`, name })) },
+          { id: 'F_I', name: 'Impact', options: ['user-facing', 'internal'].map((name) => ({ id: `O_${name}`, name })) },
+        ],
+      });
+    }
+    if (args[0] === 'issue' && args[1] === 'list') return ok(items.map((item) => ({ url: item.content.url })));
+    if (args[0] === 'project' && args[1] === 'item-list') return ok({ items });
+    return ok('');
+  });
+}
+
+const boardItem = (number, labels, fields = {}) => ({
+  id: `ITEM_${number}`,
+  content: { number, url: `https://github.com/o/r/issues/${number}`, type: 'Issue' },
+  labels,
+  ...fields,
+});
+
+test('setup-project --sync fills an empty field from its label and --check reports it without writing', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const items = [boardItem(2, ['status:approved', 'priority:P1', 'impact:user-facing'])];
+
+    const checkOut = capture();
+    const checkGh = fieldsGh(items);
+    assert.equal(main({ argv: ['--check', '--owner', 'rubensedev'], gh: checkGh, out: checkOut, err: capture() }), 2);
+    assert.match(checkOut.text(), /pending: issue #2: field "Priority" is empty but its label says P1/);
+    assert.match(checkOut.text(), /pending: issue #2: field "Impact" is empty but its label says user-facing/);
+    assert.equal(checkGh.calls.some((call) => call.args[1] === 'item-edit'), false, 'a check never writes');
+
+    const out = capture();
+    const gh = fieldsGh(items);
+    assert.equal(main({ argv: ['--sync', '--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+    const edits = gh.calls.filter((call) => call.args[1] === 'item-edit').map((call) => call.args);
+    assert.deepEqual(edits, [
+      ['project', 'item-edit', '--id', 'ITEM_2', '--project-id', 'PVT_1', '--field-id', 'F_P', '--single-select-option-id', 'O_P1'],
+      ['project', 'item-edit', '--id', 'ITEM_2', '--project-id', 'PVT_1', '--field-id', 'F_I', '--single-select-option-id', 'O_user-facing'],
+    ]);
+    assert.match(out.text(), /fields: #2 Priority set to P1 from its label/);
+  });
+});
+
+test('setup-project --sync lets the field win over a stale label, and leaves agreeing or ambiguous items alone', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const items = [
+      boardItem(3, ['priority:P3'], { priority: 'P1' }),
+      boardItem(4, ['priority:P2', 'impact:internal'], { priority: 'P2', impact: 'internal' }),
+      boardItem(5, ['priority:P0', 'priority:P3']),
+    ];
+    const out = capture();
+    const gh = fieldsGh(items);
+
+    assert.equal(main({ argv: ['--sync', '--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+
+    const writes = gh.calls.filter((call) => call.args[1] === 'item-edit' || (call.args[0] === 'issue' && call.args[1] === 'edit'));
+    assert.deepEqual(writes.map((call) => call.args), [['issue', 'edit', '3', '--remove-label', 'priority:P3', '--add-label', 'priority:P1']]);
+    assert.match(out.text(), /label priority:P3 corrected to priority:P1 \(the field wins\)/);
+  });
+});
+
+test('setup-project --check exits 0 when every label and field agree', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const items = [boardItem(4, ['priority:P2', 'impact:internal'], { priority: 'P2', impact: 'internal' })];
+    const out = capture();
+
+    assert.equal(main({ argv: ['--check', '--owner', 'rubensedev'], gh: fieldsGh(items), out, err: capture() }), 0);
+    assert.match(out.text(), /project: up to date/);
+  });
+});

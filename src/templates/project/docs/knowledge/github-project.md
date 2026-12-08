@@ -13,6 +13,8 @@ The fields are the source of truth, because a single-select field cannot hold tw
 
 When they disagree, the field wins and the label is corrected. Do not "fix" the field to match a stale label.
 
+Nothing sets the field when a label is applied (`approve-issue.mjs --priority` writes labels only), so `node tools/setup-project.mjs --sync` reconciles the two: an **empty** field is filled from the issue's single `priority:*` or `impact:*` label, and a field that holds a different answer wins, so the label is replaced. An issue with two labels on one axis is left alone. `--check` lists every divergence without writing.
+
 ## Setup
 
 ```bash
