@@ -21,6 +21,7 @@
   },
   "scripts": {
     "test": "node tools/run-tests.mjs",
+    "e2e": "node tools/e2e.mjs",
     "check:docs": "node tools/check-docs.mjs",
     "check": "npm run test && npm run check:docs",
     "prepublishOnly": "npm run check"
