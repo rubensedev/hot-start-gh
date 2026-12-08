@@ -24,7 +24,7 @@ const NEEDS_TRIAGE = 'status:needs-triage';
 const PRIORITIES = ['P0', 'P1', 'P2', 'P3'];
 const IMPACTS = ['user-facing', 'internal'];
 
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;

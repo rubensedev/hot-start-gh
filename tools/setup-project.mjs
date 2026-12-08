@@ -21,6 +21,13 @@ const FIELDS = [
 
 const DEFAULT_TITLE = 'hot-start-gh triage';
 
+// The triage view: grouped by Status, these columns in this order. GitHub's
+// untouched "View 1" is a plain table and cannot be regrouped in place, so the
+// setup adds this one beside it and never deletes or edits a view it did not make.
+const VIEW_NAME = 'Triage board';
+const VIEW_COLUMNS = ['Title', 'Labels', 'Status', 'Linked pull requests', 'Sub-issues progress', 'Assignees'];
+const VIEW_GROUP = 'Status';
+
 // Returns either the parsed options or the exit code that ends the run, so the
 // caller decides when the process stops.
 function parseArgs(argv, out, err) {
@@ -56,7 +63,7 @@ function parseArgs(argv, out, err) {
   return { options, code: null };
 }
 
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
@@ -146,6 +153,13 @@ function run(options, ctx) {
       // A check reports the board too: without --sync it used to say "up to date"
       // while open issues were missing, contradicting what the setup guide says.
       for (const item of unboard(ctx, project, ownerLogin)) pending.push(`issue ${item} is not on the board`);
+      for (const change of divergences(ctx, project, ownerLogin)) pending.push(describe(change));
+      const views = readViews(ctx, project);
+      if (views === null) {
+        out.write(`view: could not be read; check "${VIEW_NAME}" by hand\n`);
+      } else if (!views.includes(VIEW_NAME)) {
+        pending.push(`view "${VIEW_NAME}" does not exist`);
+      }
     }
 
     if (pending.length === 0) {
@@ -213,6 +227,8 @@ function run(options, ctx) {
     out.write(`field: created "${field.name}" (${field.options.join(', ')})\n`);
   }
 
+  ensureView(ctx, project, ownerLogin, owner?.type, fields);
+
   reportAutoAdd(ctx, project, ownerLogin, owner?.type);
 
   if (options.sync) {
@@ -225,6 +241,7 @@ function run(options, ctx) {
       if (!added.ok) fail(ctx, `cannot add ${url} to the board`, added.stderr || added.error);
       out.write(`board: added ${url}\n`);
     }
+    reconcile(ctx, project, ownerLogin, fields);
   }
 
   out.write('project setup complete\n');
@@ -267,6 +284,143 @@ function reportAutoAdd(ctx, project, ownerLogin, ownerType) {
       `  ${base}/projects/${project.number}/workflows\n` +
       '  filter: is:issue is:open. Until then, `node tools/setup-project.mjs --sync` is the catch-up.\n',
   );
+}
+
+function readViews(ctx, project) {
+  const query =
+    'query($id: ID!) { node(id: $id) { ... on ProjectV2 { views(first: 50) { nodes { id name } } } } }';
+  const result = ctx.gh(['api', 'graphql', '-f', `query=${query}`, '-F', `id=${project.id}`]);
+  if (!result.ok) return null;
+  const nodes = parseJson(result.stdout, null)?.data?.node?.views?.nodes;
+  return Array.isArray(nodes) ? nodes.map((view) => view.name) : null;
+}
+
+/**
+ * Create the triage view once. REST creates it grouped by Status (grouping can
+ * only be set at creation) with the columns in field-ID order; GraphQL then
+ * asks for the intended order. A failure is a manual step, never a failed
+ * setup: the board works without the view.
+ */
+function ensureView(ctx, project, ownerLogin, ownerType, fields) {
+  const { gh, out, err } = ctx;
+  const manual = (why) =>
+    out.write(
+      `manual: the "${VIEW_NAME}" view was not created (${why}); add it in the Project: group by ${VIEW_GROUP}, columns ${VIEW_COLUMNS.join(', ')}\n`,
+    );
+
+  const views = readViews(ctx, project);
+  if (views === null) return manual('views could not be read');
+  if (views.includes(VIEW_NAME)) {
+    out.write(`view: "${VIEW_NAME}" exists\n`);
+    return;
+  }
+
+  const base = `${ownerType === 'Organization' ? 'orgs' : 'users'}/${ownerLogin}/projectsV2/${project.number}`;
+  const listed = gh(['api', `${base}/fields?per_page=100`]);
+  const rest = parseJson(listed.stdout, null);
+  if (!listed.ok || !Array.isArray(rest)) return manual('the fields could not be read');
+  const numeric = (name) => rest.find((field) => field.name === name)?.id;
+  const nodeId = (name) => fields.find((field) => field.name === name)?.id;
+  const missing = VIEW_COLUMNS.filter((name) => !numeric(name) || !nodeId(name));
+  if (missing.length > 0) return manual(`no such field: ${missing.join(', ')}`);
+
+  const created = gh([
+    'api',
+    '-X',
+    'POST',
+    `${base}/views`,
+    '-f',
+    `name=${VIEW_NAME}`,
+    '-f',
+    'layout=table',
+    ...VIEW_COLUMNS.flatMap((name) => ['-F', `visible_fields[]=${numeric(name)}`]),
+    '-F',
+    `group_by[]=${numeric(VIEW_GROUP)}`,
+  ]);
+  const view = parseJson(created.stdout, null);
+  if (!created.ok || !view?.node_id) return manual((created.stderr || created.error || 'no view returned').toString().split('\n')[0]);
+  out.write(`view: created "${VIEW_NAME}" grouped by ${VIEW_GROUP}\n`);
+
+  const ids = VIEW_COLUMNS.map((name) => JSON.stringify(nodeId(name))).join(',');
+  const mutation = `mutation { updateProjectV2View(input: {viewId: ${JSON.stringify(view.node_id)}, configuration: {visibleFieldIds: [${ids}]}}) { projectV2View { id } } }`;
+  const ordered = gh(['api', 'graphql', '-f', `query=${mutation}`]);
+  if (!ordered.ok) err.write(`view: created, but the column order could not be set: ${(ordered.stderr || '').split('\n')[0]}\n`);
+  else out.write(`view: columns ${VIEW_COLUMNS.join(', ')}\n`);
+}
+
+const OPTION_NAMES = (field) => new Set(field.options);
+
+function describe(change) {
+  return change.kind === 'fill'
+    ? `issue #${change.number}: field "${change.field}" is empty but its label says ${change.value}`
+    : `issue #${change.number}: field "${change.field}" says ${change.value} but its label says ${change.label}`;
+}
+
+/**
+ * Where an issue's `priority:*` / `impact:*` label and its Project field
+ * disagree. The field is the source of truth, so an empty field is filled from
+ * the label (the label was all anyone had set) and a field that holds another
+ * answer wins: the label is the one corrected. Reading is separate from
+ * writing so `--check` and `--sync` agree on what is pending.
+ */
+function divergences(ctx, project, ownerLogin) {
+  const { gh } = ctx;
+  const items = gh(['project', 'item-list', String(project.number), '--owner', ownerLogin, '--format', 'json', '--limit', '500']);
+  if (!items.ok) fail(ctx, 'cannot list the board items', items.stderr || items.error);
+  const changes = [];
+  for (const item of parseJson(items.stdout, { items: [] }).items ?? []) {
+    const number = item.content?.number;
+    if (!number) continue;
+    const labels = item.labels ?? [];
+    for (const field of FIELDS) {
+      const prefix = `${field.name.toLowerCase()}:`;
+      const known = OPTION_NAMES(field);
+      const fromLabels = labels.filter((name) => name.startsWith(prefix) && known.has(name.slice(prefix.length)));
+      // Two labels on one axis is what the field exists to prevent; there is no
+      // single answer to copy, so nothing is guessed.
+      if (fromLabels.length !== 1) continue;
+      const label = fromLabels[0].slice(prefix.length);
+      const current = item[field.name.toLowerCase()];
+      if (!current) {
+        changes.push({ kind: 'fill', item: item.id, number, field: field.name, value: label, labelName: fromLabels[0] });
+      } else if (current !== label && known.has(current)) {
+        changes.push({ kind: 'relabel', number, field: field.name, value: current, label, labelName: fromLabels[0], newLabel: `${prefix}${current}` });
+      }
+    }
+  }
+  return changes;
+}
+
+function reconcile(ctx, project, ownerLogin, fields) {
+  const { gh, out, err } = ctx;
+  const changes = divergences(ctx, project, ownerLogin);
+  if (changes.length === 0) {
+    out.write('fields: every label and field agree\n');
+    return;
+  }
+  for (const change of changes) {
+    let result;
+    if (change.kind === 'fill') {
+      const field = fields.find((entry) => entry.name === change.field);
+      const option = (field?.options ?? []).find((entry) => entry.name === change.value);
+      if (!field?.id || !option?.id || !project.id) {
+        err.write(`fields: cannot fill "${change.field}" for #${change.number}: no id for the field or option\n`);
+        continue;
+      }
+      result = gh(['project', 'item-edit', '--id', change.item, '--project-id', project.id, '--field-id', field.id, '--single-select-option-id', option.id]);
+    } else {
+      result = gh(['issue', 'edit', String(change.number), '--remove-label', change.labelName, '--add-label', change.newLabel]);
+    }
+    if (!result.ok) {
+      err.write(`fields: could not reconcile #${change.number} ${change.field}: ${(result.stderr || result.error || '').toString().split('\n')[0]}\n`);
+      continue;
+    }
+    out.write(
+      change.kind === 'fill'
+        ? `fields: #${change.number} ${change.field} set to ${change.value} from its label\n`
+        : `fields: #${change.number} label ${change.labelName} corrected to ${change.newLabel} (the field wins)\n`,
+    );
+  }
 }
 
 /**

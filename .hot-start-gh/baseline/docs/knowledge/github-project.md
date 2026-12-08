@@ -13,6 +13,8 @@ The fields are the source of truth, because a single-select field cannot hold tw
 
 When they disagree, the field wins and the label is corrected. Do not "fix" the field to match a stale label.
 
+Nothing sets the field when a label is applied (`approve-issue.mjs --priority` writes labels only), so `node tools/setup-project.mjs --sync` reconciles the two: an **empty** field is filled from the issue's single `priority:*` or `impact:*` label, and a field that holds a different answer wins, so the label is replaced. An issue with two labels on one axis is left alone. `--check` lists every divergence without writing.
+
 ## Setup
 
 ```bash
@@ -23,6 +25,12 @@ node tools/setup-project.mjs --check   # report only; exit 2 when something is p
 ```
 
 The script is idempotent: it finds the project by title, links the repository, creates only the fields that are missing, and adds only the issues that are not on the board yet. It never rewrites the options of an existing field, because that silently invalidates every value already selected — divergence is reported, and the option is added by hand.
+
+## The triage view
+
+GitHub's default "View 1" is a plain table. The setup adds one more view, **Triage board**, grouped by `Status`, with the columns Title, Labels, Status, Linked pull requests, Sub-issues progress and Assignees. It is created once: a view with that name already there is left alone, and no view is ever edited or deleted — delete "View 1" by hand if you do not want it (its URL changes nothing for the new view). `--check` reports a missing view.
+
+Grouping can only be set when a view is created, so it is created through the REST API and the column order is then requested through GraphQL (`updateProjectV2View`). The API cannot read the order back and cannot set column widths: confirm the order in the browser once. If the view cannot be created, the script prints the manual step and carries on.
 
 A GitHub Project belongs to an account or an organisation, not to a repository; `--owner` defaults to the repository owner, and the repository is linked to it afterwards.
 
