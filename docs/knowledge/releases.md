@@ -73,8 +73,9 @@ branch. When production and integration are different branches, those two are
 not the same, and a release workflow that drifts to the default branch opens its
 release pull request in the wrong place.
 
-If the integration branch *is* the default branch, steps 2 and 5 disappear and
-the release pull request simply targets it.
+If the integration branch *is* the default branch (allowed: both answers name
+the same branch), steps 2 and 5 disappear, the sync job is skipped, and the
+release pull request simply targets it.
 
 So the release notes are the changelog section for that version, and the
 changelog is generated from the commits — never hand-written, never edited

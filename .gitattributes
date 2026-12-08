@@ -1,3 +1,6 @@
+# Keep text on LF in every checkout. Git for Windows would otherwise rewrite it
+# to CRLF: hooks then start with `#!/bin/sh\r` and fail on Linux and macOS, and
+# every managed file looks locally edited.
 * text=auto eol=lf
 
 *.png binary
