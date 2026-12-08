@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { buildPlan } from '../plan.mjs';
 import { BASELINE_DIR, MANIFEST_FILE, assertCliNotOlder, hash, normalizePath, parseManifest, sameContent, serializeManifest } from '../manifest.mjs';
-import { resolveDefaults, validateAnswers } from '../questions.mjs';
+import { hasLegacyLayerKeys, resolveDefaults, validateAnswers } from '../questions.mjs';
 import { readIfExists, writeText } from '../fs.mjs';
 
 const PENDING = new Set(['add', 'update', 'conflict', 'missing', 'rebaseline', 'removed']);
@@ -123,11 +123,18 @@ export async function runUpgrade({ args, flags, fields = {}, baseVersion, out = 
   }
 
   if (pending.length === 0 && forgotten.length === 0) {
-    if (flags.apply === true && manifest.baseVersion !== baseVersion) {
+    // Dropping the legacy layer:* keys (#87) is a migration, never pending work:
+    // only --apply writes it, and only when there is something to drop.
+    const migrates = hasLegacyLayerKeys(manifest.answers);
+    if (flags.apply === true && (manifest.baseVersion !== baseVersion || migrates)) {
       // Every baseline already holds what this version generates, so the only
       // thing left to record is which version produced them.
       await writeText(join(target, MANIFEST_FILE), serializeManifest({ ...manifest, baseVersion, answers }));
-      out.log(`up to date at ${baseVersion} (recorded, was ${manifest.baseVersion})`);
+      out.log(
+        manifest.baseVersion !== baseVersion
+          ? `up to date at ${baseVersion} (recorded, was ${manifest.baseVersion})`
+          : `up to date at ${baseVersion} (manifest migrated: layer:* keys dropped)`,
+      );
       return { target, baseVersion, actions, pending, conflicts, applied: true, writtenFiles: 0 };
     }
     out.log(`up to date at ${baseVersion}${kept.length > 0 ? ` (${kept.length} kept local edit(s), not pending)` : ''}`);

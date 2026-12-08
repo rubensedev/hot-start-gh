@@ -48,7 +48,9 @@ test('every layer has exactly one question and one flag of its own', () => {
 test('resolveDefaults completes the answer set without interaction', () => {
   const answers = resolveDefaults({ name: 'demo' });
   for (const question of visibleQuestions(answers)) {
-    assert.notEqual(answers[question.id], undefined, `${question.id} has no default`);
+    // A layer toggle lives once, in answers.layers (#87).
+    const value = question.layer ? answers.layers[question.layer] : answers[question.id];
+    assert.notEqual(value, undefined, `${question.id} has no default`);
   }
   assert.equal(answers.layers.docs, true);
   assert.equal(answers.projectTitle, 'demo triage', 'the board is named after the project, not after nothing');

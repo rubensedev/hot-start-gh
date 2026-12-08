@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { stripLegacyLayerKeys } from './questions.mjs';
 
 export const MANIFEST_FILE = 'hot-start-gh.json';
 export const STATE_DIR = '.hot-start-gh';
@@ -46,13 +47,16 @@ export function buildManifest({ version, answers, files, generatedAt }) {
   return {
     baseVersion: version,
     generatedAt: generatedAt ?? new Date().toISOString(),
-    answers,
+    answers: stripLegacyLayerKeys(answers),
     managed,
   };
 }
 
+// Every writer goes through here, so the legacy layer:<id> keys can never be
+// written back, whichever command is saving the manifest.
 export function serializeManifest(manifest) {
-  return `${JSON.stringify(manifest, null, 2)}\n`;
+  const clean = manifest?.answers ? { ...manifest, answers: stripLegacyLayerKeys(manifest.answers) } : manifest;
+  return `${JSON.stringify(clean, null, 2)}\n`;
 }
 
 export function parseManifest(text, { file = MANIFEST_FILE } = {}) {
