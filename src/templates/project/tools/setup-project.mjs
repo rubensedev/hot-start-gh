@@ -143,9 +143,9 @@ function run(options, ctx) {
       for (const field of FIELDS) {
         if (!present.has(field.name)) pending.push(`field "${field.name}" is missing`);
       }
-      if (options.sync) {
-        for (const item of unboard(ctx, project, ownerLogin)) pending.push(`issue ${item} is not on the board`);
-      }
+      // A check reports the board too: without --sync it used to say "up to date"
+      // while open issues were missing, contradicting what the setup guide says.
+      for (const item of unboard(ctx, project, ownerLogin)) pending.push(`issue ${item} is not on the board`);
     }
 
     if (pending.length === 0) {

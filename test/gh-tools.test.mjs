@@ -709,3 +709,46 @@ test('setup-actions names the setting to change by hand when an organization pol
     assert.match(err.text(), /Settings → Actions → General/);
   });
 });
+
+function boardGh({ issues, onBoard }) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev', type: 'User' }, name: 'demo' });
+    if (args[0] === 'project' && args[1] === 'list') return ok({ projects: [{ title: answers.projectTitle, number: 3 }] });
+    if (args[0] === 'project' && args[1] === 'field-list') {
+      return ok({
+        fields: [
+          { name: 'Priority', options: [{ name: 'P0' }, { name: 'P1' }, { name: 'P2' }, { name: 'P3' }] },
+          { name: 'Impact', options: [{ name: 'user-facing' }, { name: 'internal' }] },
+        ],
+      });
+    }
+    if (args[0] === 'issue' && args[1] === 'list') return ok(issues.map((url) => ({ url })));
+    if (args[0] === 'project' && args[1] === 'item-list') return ok({ items: onBoard.map((url) => ({ content: { url } })) });
+    return ok('');
+  });
+}
+
+test('setup-project --check reports an open issue missing from the board, with or without --sync', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    for (const extra of [[], ['--sync']]) {
+      const out = capture();
+      const gh = boardGh({ issues: ['https://github.com/o/r/issues/1', 'https://github.com/o/r/issues/2'], onBoard: ['https://github.com/o/r/issues/1'] });
+
+      const code = main({ argv: ['--check', ...extra, '--owner', 'rubensedev'], gh, out, err: capture() });
+
+      assert.equal(code, 2, `--check ${extra.join(' ')} exits 2 while an issue is off the board`);
+      assert.match(out.text(), /pending: issue https:\/\/github\.com\/o\/r\/issues\/2 is not on the board/);
+      assert.equal(gh.calls.some((call) => call.args[1] === 'item-add'), false, 'a check never writes');
+    }
+  });
+});
+
+test('setup-project --check exits 0 when every open issue is on the board', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const out = capture();
+    const gh = boardGh({ issues: ['https://github.com/o/r/issues/1'], onBoard: ['https://github.com/o/r/issues/1'] });
+
+    assert.equal(main({ argv: ['--check', '--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+    assert.match(out.text(), /project: up to date/);
+  });
+});
