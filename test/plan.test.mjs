@@ -924,3 +924,16 @@ test('the scaffold ships a .gitattributes that keeps text files and hooks on LF'
   }
   assert.equal(built.owners.get('.gitattributes'), 'docs', 'it is owned by a layer, so disabling that layer removes it');
 });
+
+test('README, AGENTS and CONTRIBUTING tell how to upgrade with a pinned version, without embedding it', () => {
+  const generated = buildPlan(resolveDefaults({ name: 'demo' }), { baseVersion: '7.8.9' });
+  for (const path of ['README.md', 'AGENTS.md', 'CONTRIBUTING.md']) {
+    const text = generated.files.get(path);
+    assert.ok(text, `${path} is generated`);
+    assert.ok(text.includes('npx hot-start-gh@'), `${path} names the pinned command`);
+    assert.ok(text.includes('hot-start-gh.json'), `${path} says where the version lives`);
+    assert.ok(text.includes('--apply'), `${path} mentions --apply`);
+    assert.equal(text.includes('7.8.9'), false, `${path} does not embed the version`);
+    assert.equal(/\{\{\w+\}\}/.test(text), false, `${path} leaves no placeholder`);
+  }
+});

@@ -21,7 +21,7 @@ const BOOLEANS = new Set([
 // Options that carry a value in the following token. Everything else that
 // looks like a long option is a typo: guessing would move the target directory
 // into the flag and run against the wrong place.
-const VALUE_FLAGS = new Set(['config', ...QUESTIONS.filter((question) => !question.layer).map((question) => question.flag)]);
+const VALUE_FLAGS = new Set(['config', 'accept', 'forget', ...QUESTIONS.filter((question) => !question.layer).map((question) => question.flag)]);
 
 const QUESTION_FLAGS = new Set(QUESTIONS.map((question) => question.flag));
 
@@ -30,7 +30,7 @@ const COMMON_FLAGS = ['help', 'version', 'json', 'quiet'];
 const FLAGS_BY_COMMAND = {
   new: new Set([...COMMON_FLAGS, 'yes', 'force', 'print', 'init-git', 'config']),
   configure: new Set([...COMMON_FLAGS, 'yes', 'force', 'config']),
-  upgrade: new Set([...COMMON_FLAGS, 'apply', 'check']),
+  upgrade: new Set([...COMMON_FLAGS, 'apply', 'check', 'accept', 'forget']),
 };
 
 export class ArgError extends Error {
