@@ -45,7 +45,7 @@ function parseArgs(argv, out, err) {
 
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space arrives as several arguments.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
@@ -113,6 +113,7 @@ function run(options, ctx) {
 
   if (settings.can_approve_pull_request_reviews === true) {
     out.write('actions: GitHub Actions is already allowed to create pull requests\n');
+    reportReleaseToken(ctx, owner, name);
     return 0;
   }
 
@@ -134,7 +135,35 @@ function run(options, ctx) {
   ]);
   if (!applied.ok) fail(ctx, 'cannot allow GitHub Actions to create pull requests', applied.stderr || applied.error);
   out.write('actions: GitHub Actions may now create pull requests\n');
+  reportReleaseToken(ctx, owner, name);
   return 0;
+}
+
+/**
+ * The release pull request is opened by the workflow's GITHUB_TOKEN, and a pull
+ * request opened that way never runs its checks (they show as failed runs with
+ * zero jobs). A `RELEASE_TOKEN` secret fixes that, but no script can create a
+ * token, so a missing one is reported and never a pending change: a gate that
+ * cannot close is a gate people learn to ignore.
+ */
+function reportReleaseToken(ctx, owner, name) {
+  const { gh, out } = ctx;
+  const listed = gh(['secret', 'list', '--repo', `${owner}/${name}`, '--json', 'name']);
+  const names = parseJson(listed.stdout, null);
+  if (!listed.ok || !Array.isArray(names)) {
+    out.write('release token: could not be read; check the RELEASE_TOKEN secret by hand\n');
+    return;
+  }
+  if (names.some((secret) => secret.name === 'RELEASE_TOKEN')) {
+    out.write('release token: RELEASE_TOKEN is set\n');
+    return;
+  }
+  out.write(
+    'manual: RELEASE_TOKEN is not set, so checks will not run on the release pull request (GitHub shows failed runs with zero jobs).\n' +
+      '  Create a fine-grained token for this repository (Contents and Pull requests: read and write), then:\n' +
+      `  gh secret set RELEASE_TOKEN --repo ${owner}/${name}\n` +
+      '  Without it, re-run the three workflows on the release pull request before merging (see docs/knowledge/releases.md).\n',
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main());

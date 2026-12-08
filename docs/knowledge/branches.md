@@ -52,9 +52,14 @@ hand). [github-project.md](github-project.md) has the table and the commands.
 
 Local branches cannot be deleted from GitHub — it cannot reach your disk. The
 `post-merge` hook does that: after every merge or pull it fetches with `--prune`
-and deletes the local branches already contained in `develop`. It
-uses `git branch -d`, which refuses to delete a branch with unique commits, so a
-typo cannot lose work.
+and deletes two kinds of local branch:
+
+- Branches already contained in `develop` (merge commit or rebase
+  merge), with `git branch -d`, which refuses a branch with unique commits.
+- Branches whose remote branch is gone, which is what a squash merge leaves
+  behind: the squash commit is not the branch's history, so `-d` would never
+  match. These are deleted with `git branch -D`, and the hook prints the last
+  commit so `git branch <name> <sha>` restores one removed by mistake.
 
 ## Applying the model to a repository
 

@@ -108,20 +108,23 @@ every issue created before this step is missing from the board until step 6 runs
 ## 5. Store the `PROJECT_TOKEN` secret, or accept the skip
 
 `.github/workflows/triage.yml` has a board step that adds each new issue to the
-project. It only runs when a token with the `project` scope is available,
-because the workflow's own `GITHUB_TOKEN` cannot read or write a Projects v2
+project. It only runs when a token with the `project` and `read:org` scopes
+is available, because the workflow's own `GITHUB_TOKEN` cannot read or write a Projects v2
 board.
 
 A human creates the token in the browser (Settings → Developer settings →
-Personal access tokens, with the `project` scope, or a fine-grained token with
-project read and write), then stores it without ever pasting it into a
+Personal access tokens (classic), with the `project` **and** `read:org` scopes),
+then stores it without ever pasting it into a
 conversation, an issue or a file:
 
 ```bash
 gh secret set PROJECT_TOKEN       # then paste the token when prompted
 ```
 
-Without `PROJECT_TOKEN` the board step **skips itself**: the workflow still marks
+A classic token with only `project` makes the step fail with
+`unknown owner type` and a red run on every new issue: `gh` cannot resolve the
+owner without `read:org`. A fine-grained token has not been verified for this
+step. Without `PROJECT_TOKEN` the board step **skips itself**: the workflow still marks
 the issue `status:needs-triage`, nothing fails, and no issue reaches the board.
 That silent skip is the reason steps 4 and 6 exist.
 
@@ -166,6 +169,12 @@ workflow token's default permissions as they were. Without it release-please
 writes its branch and then fails to open the release pull request. Only present
 when the release layer is on; an organization policy can forbid the setting, and
 the script then names where to change it by hand.
+
+It also reports whether the `RELEASE_TOKEN` secret is set. That one is a manual
+step: a release pull request opened with the workflow's own token never runs its
+checks (failed runs with zero jobs). A human creates a fine-grained token and
+stores it with `gh secret set RELEASE_TOKEN`; [releases.md](releases.md) has the
+details and the workaround when it is absent.
 
 ## Checking the result
 

@@ -76,8 +76,10 @@ const LABELS = [
 
 // GitHub creates these in every new repository. They duplicate the taxonomy
 // above under different names, so a triager sees two vocabularies for one
-// question. Deleting them leaves exactly one.
+// question. Deleting them leaves exactly one. This is a snapshot: GitHub adds
+// defaults over time (`accessibility` is the latest), so a new one is added here.
 const DEFAULT_LABELS = [
+  'accessibility',
   'bug',
   'documentation',
   'duplicate',
@@ -95,7 +97,7 @@ const NOT_FOUND = /not found|HTTP 404/i;
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space — a label description, a project title — arrives as several
 // arguments and `gh` answers with its usage text instead of doing the work.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
