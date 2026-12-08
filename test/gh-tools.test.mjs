@@ -829,3 +829,77 @@ test('setup-project --check exits 0 when every label and field agree', async () 
     assert.match(out.text(), /project: up to date/);
   });
 });
+
+// A board whose views are read and created through `gh api`.
+function viewGh({ views, createFails = false }) {
+  return fakeGh((args) => {
+    if (args[0] === 'repo') return ok({ owner: { login: 'rubensedev', type: 'User' }, name: 'demo' });
+    if (args[0] === 'project' && args[1] === 'list') return ok({ projects: [{ title: answers.projectTitle, number: 3, id: 'PVT_1' }] });
+    if (args[0] === 'project' && args[1] === 'field-list') {
+      const names = ['Title', 'Assignees', 'Status', 'Labels', 'Linked pull requests', 'Sub-issues progress'];
+      return ok({
+        fields: [
+          ...names.map((name) => ({ id: `N_${name}`, name })),
+          { id: 'F_P', name: 'Priority', options: ['P0', 'P1', 'P2', 'P3'].map((name) => ({ name })) },
+          { id: 'F_I', name: 'Impact', options: ['user-facing', 'internal'].map((name) => ({ name })) },
+        ],
+      });
+    }
+    if (args[0] === 'api' && args[1] === 'graphql') {
+      const query = args.find((arg) => arg.startsWith('query=')) ?? '';
+      if (query.includes('views(first')) return ok({ data: { node: { views: { nodes: views.map((name) => ({ id: name, name })) } } } });
+      return ok({});
+    }
+    if (args[0] === 'api' && args[1] === 'users/rubensedev/projectsV2/3/fields?per_page=100') {
+      return ok(['Title', 'Assignees', 'Status', 'Labels', 'Linked pull requests', 'Sub-issues progress'].map((name, index) => ({ id: 100 + index, name })));
+    }
+    if (args[0] === 'api' && args.includes('POST')) {
+      return createFails ? { ok: false, code: 1, stdout: '', stderr: 'HTTP 403' } : ok({ node_id: 'V_NEW' });
+    }
+    if (args[0] === 'issue' || (args[0] === 'project' && args[1] === 'item-list')) return ok(args[0] === 'issue' ? [] : { items: [] });
+    return ok('');
+  });
+}
+
+test('setup-project creates the triage view grouped by Status, then asks for the column order', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const out = capture();
+    const gh = viewGh({ views: ['View 1'] });
+
+    assert.equal(main({ argv: ['--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+
+    const post = gh.calls.find((call) => call.args.includes('POST')).args;
+    assert.equal(post[3], 'users/rubensedev/projectsV2/3/views');
+    assert.ok(post.includes('name=Triage board'));
+    assert.deepEqual(post.filter((arg) => arg.startsWith('visible_fields[]=')), ['visible_fields[]=100', 'visible_fields[]=103', 'visible_fields[]=102', 'visible_fields[]=104', 'visible_fields[]=105', 'visible_fields[]=101']);
+    assert.ok(post.includes('group_by[]=102'), 'grouped by Status');
+    const order = gh.calls.map((call) => call.args.find((arg) => arg.startsWith('query=mutation')) ?? '').find(Boolean);
+    assert.match(order, /viewId: "V_NEW"/);
+    assert.match(order, /visibleFieldIds: \["N_Title","N_Labels","N_Status","N_Linked pull requests","N_Sub-issues progress","N_Assignees"\]/);
+    assert.match(out.text(), /view: created "Triage board" grouped by Status/);
+  });
+});
+
+test('setup-project leaves an existing triage view alone, and --check reports a missing one without writing', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const out = capture();
+    const gh = viewGh({ views: ['View 1', 'Triage board'] });
+    assert.equal(main({ argv: ['--owner', 'rubensedev'], gh, out, err: capture() }), 0);
+    assert.match(out.text(), /view: "Triage board" exists/);
+    assert.equal(gh.calls.some((call) => call.args.includes('POST')), false, 'no duplicate view');
+
+    const checkOut = capture();
+    const checkGh = viewGh({ views: ['View 1'] });
+    assert.equal(main({ argv: ['--check', '--owner', 'rubensedev'], gh: checkGh, out: checkOut, err: capture() }), 2);
+    assert.match(checkOut.text(), /pending: view "Triage board" does not exist/);
+    assert.equal(checkGh.calls.some((call) => call.args.includes('POST')), false, 'a check never writes');
+  });
+});
+
+test('setup-project prints the manual step when the view cannot be created, and still succeeds', async () => {
+  await withTool('tools/setup-project.mjs', (main) => {
+    const out = capture();
+    assert.equal(main({ argv: ['--owner', 'rubensedev'], gh: viewGh({ views: [], createFails: true }), out, err: capture() }), 0);
+    assert.match(out.text(), /manual: the "Triage board" view was not created \(HTTP 403\)/);
+  });
+});
