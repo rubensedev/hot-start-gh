@@ -1,5 +1,78 @@
 # Changelog
 
+## [0.6.0](https://github.com/rubensedev/hot-start-gh/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* **cli:** one JSON document on stdout and generate the help from the question table ([#100](https://github.com/rubensedev/hot-start-gh/issues/100)) ([3a7a1c1](https://github.com/rubensedev/hot-start-gh/commit/3a7a1c12cc7bb2ead647a63ab233dc71cc92461e))
+* **cli:** one JSON document on stdout and generated help ([#100](https://github.com/rubensedev/hot-start-gh/issues/100)) ([a868583](https://github.com/rubensedev/hot-start-gh/commit/a868583efb7098ed0a8ba621181ef6227742ff91))
+* **cli:** re-ask any invalid answer on the spot and stop asking the test, lint and build commands ([#126](https://github.com/rubensedev/hot-start-gh/issues/126)) ([#128](https://github.com/rubensedev/hot-start-gh/issues/128)) ([3780b8a](https://github.com/rubensedev/hot-start-gh/commit/3780b8a091b770e750f2207da4fd86d791f09b44))
+* **configure:** detect scripts, preview with --print and keep docs.yml coherent ([#95](https://github.com/rubensedev/hot-start-gh/issues/95), [#97](https://github.com/rubensedev/hot-start-gh/issues/97), [#99](https://github.com/rubensedev/hot-start-gh/issues/99)) ([1830355](https://github.com/rubensedev/hot-start-gh/commit/183035533395171214ee91088494eb2965b4176c))
+* **configure:** detect scripts, preview with --print and keep the docs workflow coherent ([#95](https://github.com/rubensedev/hot-start-gh/issues/95)) ([5d7f24e](https://github.com/rubensedev/hot-start-gh/commit/5d7f24ec5e9ff6cbf2ed9498396998a395f84aa9))
+* **docs:** ship a .gitattributes that keeps text and hooks on LF ([#85](https://github.com/rubensedev/hot-start-gh/issues/85)) ([e149df5](https://github.com/rubensedev/hot-start-gh/commit/e149df52eae810353368e5049adeeacbe42145d2))
+* **labels:** state the label rule for new issues and report the ones that skip it ([#102](https://github.com/rubensedev/hot-start-gh/issues/102)) ([ef13cc5](https://github.com/rubensedev/hot-start-gh/commit/ef13cc5ce938e4084f6810e7e03b56c75ea9ab07))
+* **tooling:** setup-project --check, issue label rule and report, opt-in e2e ([#83](https://github.com/rubensedev/hot-start-gh/issues/83), [#102](https://github.com/rubensedev/hot-start-gh/issues/102), [#89](https://github.com/rubensedev/hot-start-gh/issues/89)) ([0e789c3](https://github.com/rubensedev/hot-start-gh/commit/0e789c377f8cb5a8d1a034e3397f42f08161d740))
+
+
+### Fixes
+
+* **branches:** pass gh api bodies with --input - and keep develop alive ([#78](https://github.com/rubensedev/hot-start-gh/issues/78), [#79](https://github.com/rubensedev/hot-start-gh/issues/79)) ([f0364fa](https://github.com/rubensedev/hot-start-gh/commit/f0364fa7cf9cee428fe9fa5ba7f04a434fc55035))
+* **branches:** pass the JSON body to gh api with --input - ([#78](https://github.com/rubensedev/hot-start-gh/issues/78)) ([d2966b0](https://github.com/rubensedev/hot-start-gh/commit/d2966b0e6f6cb14529b5c59b9f35dec321afb5f1))
+* **branches:** report a plan limit as a known limitation ([#82](https://github.com/rubensedev/hot-start-gh/issues/82)) ([7234253](https://github.com/rubensedev/hot-start-gh/commit/723425344d453e571f3e20a9119c4af6b749d21b))
+* **branches:** report a plan limit as a known limitation, not a permission error ([#82](https://github.com/rubensedev/hot-start-gh/issues/82)) ([d678c22](https://github.com/rubensedev/hot-start-gh/commit/d678c22f1597925e1bdbd2d2095cac3a4914419f))
+* **cli:** keep the confirm flag help readable and pin the true/false form ([#100](https://github.com/rubensedev/hot-start-gh/issues/100)) ([df1d294](https://github.com/rubensedev/hot-start-gh/commit/df1d294793c0af9469364a6af1a72b7f7ee14de6))
+* **cli:** validate branch names, config errors and list answers ([#86](https://github.com/rubensedev/hot-start-gh/issues/86), [#93](https://github.com/rubensedev/hot-start-gh/issues/93), [#92](https://github.com/rubensedev/hot-start-gh/issues/92)) ([b697dc4](https://github.com/rubensedev/hot-start-gh/commit/b697dc48e3370cfc94a7fcde1abd5c501651a59a))
+* **cli:** validate branch names, config errors and list answers ([#86](https://github.com/rubensedev/hot-start-gh/issues/86)) ([cac3131](https://github.com/rubensedev/hot-start-gh/commit/cac31313831053d9cebd4a5757dc3ca1966efb09))
+* **configure:** compare files ignoring line endings in configure and upgrade ([#98](https://github.com/rubensedev/hot-start-gh/issues/98)) ([03a7670](https://github.com/rubensedev/hot-start-gh/commit/03a767059148ef7713617c49c6b7657b65617b0a))
+* **manifest:** store each layer toggle once and migrate old manifests ([#87](https://github.com/rubensedev/hot-start-gh/issues/87)) ([eb59557](https://github.com/rubensedev/hot-start-gh/commit/eb59557ad42659876105dba6eb4bd26cbf491aa7))
+* **manifest:** store each layer toggle once and migrate old manifests ([#87](https://github.com/rubensedev/hot-start-gh/issues/87)) ([00b12f2](https://github.com/rubensedev/hot-start-gh/commit/00b12f2a823a4d55b7955b052a330266d88c8815))
+* **project:** make setup-project --check report issues missing from the board ([#83](https://github.com/rubensedev/hot-start-gh/issues/83)) ([36f92d6](https://github.com/rubensedev/hot-start-gh/commit/36f92d624e2f22f9f59bc8a838eab76a27357929))
+* **project:** reconcile fields with labels and add the Triage board view ([#91](https://github.com/rubensedev/hot-start-gh/issues/91), [#103](https://github.com/rubensedev/hot-start-gh/issues/103)) ([#120](https://github.com/rubensedev/hot-start-gh/issues/120)) ([c5f03ca](https://github.com/rubensedev/hot-start-gh/commit/c5f03ca70a4713cfda2cfae9804a3184e1829bc2))
+* **project:** restore publish.yml, removed by mistake in the [#83](https://github.com/rubensedev/hot-start-gh/issues/83) commit ([#83](https://github.com/rubensedev/hot-start-gh/issues/83)) ([5690d2b](https://github.com/rubensedev/hot-start-gh/commit/5690d2b233bac8cb36c8b40937b8f445f0806932))
+* prune squash-merged local branches and drop the accessibility default label ([#84](https://github.com/rubensedev/hot-start-gh/issues/84), [#101](https://github.com/rubensedev/hot-start-gh/issues/101)) ([#119](https://github.com/rubensedev/hot-start-gh/issues/119)) ([7a99918](https://github.com/rubensedev/hot-start-gh/commit/7a99918aec2f8426771059e94c938617405065b4))
+* **release:** keep develop alive across the release merge ([#79](https://github.com/rubensedev/hot-start-gh/issues/79)) ([1b67b0a](https://github.com/rubensedev/hot-start-gh/commit/1b67b0a38247c3c272b5c363aa5d284f4fa38141))
+* **release:** let Actions open the release PR and start below 1.0.0 ([#80](https://github.com/rubensedev/hot-start-gh/issues/80), [#81](https://github.com/rubensedev/hot-start-gh/issues/81)) ([2b3a3f4](https://github.com/rubensedev/hot-start-gh/commit/2b3a3f49ee44e59f7dad5ad9f81f56759890498d))
+* **release:** let GitHub Actions open the release pull request ([#80](https://github.com/rubensedev/hot-start-gh/issues/80)) ([1284451](https://github.com/rubensedev/hot-start-gh/commit/12844519c536b8115926642fd49a4f0499c9fe8e))
+* **release:** open release pull requests with RELEASE_TOKEN so their checks run ([#88](https://github.com/rubensedev/hot-start-gh/issues/88)) ([#122](https://github.com/rubensedev/hot-start-gh/issues/122)) ([a63529a](https://github.com/rubensedev/hot-start-gh/commit/a63529a09aed5e22a4cec954a3a67404f6fc3767))
+* **release:** pin the first release to 0.1.0 with initial-version ([#81](https://github.com/rubensedev/hot-start-gh/issues/81)) ([9461c4d](https://github.com/rubensedev/hot-start-gh/commit/9461c4dede5ed077cc889ceb0e5e53547f27f194))
+* **release:** publish from release.yml and pin the first release to 0.1.0 ([#76](https://github.com/rubensedev/hot-start-gh/issues/76), [#81](https://github.com/rubensedev/hot-start-gh/issues/81)) ([9934ec3](https://github.com/rubensedev/hot-start-gh/commit/9934ec36007ce164fa0105d68d722632a24f74e7))
+* **release:** publish to npm from release.yml, where a GITHUB_TOKEN release can trigger it ([#76](https://github.com/rubensedev/hot-start-gh/issues/76)) ([26f62c4](https://github.com/rubensedev/hot-start-gh/commit/26f62c487fa0cf4058d9775a734b9e7bdcf5ad28))
+* **release:** recreate the integration branch only on a 404 ([#79](https://github.com/rubensedev/hot-start-gh/issues/79)) ([b461010](https://github.com/rubensedev/hot-start-gh/commit/b4610101e0293155451d1d80a4578bf55fc9ccc4))
+* **release:** recreate the integration branch only on a 404 ([#79](https://github.com/rubensedev/hot-start-gh/issues/79)) ([a6d1045](https://github.com/rubensedev/hot-start-gh/commit/a6d104560e845ba96fe46804f5c8fb9bc603814d))
+* **release:** remove the standalone publish.yml again with the layer change ([#76](https://github.com/rubensedev/hot-start-gh/issues/76)) ([096f21f](https://github.com/rubensedev/hot-start-gh/commit/096f21f102f3dfd7eb36c605445e5f490cb40aa0))
+* **scaffold:** ship .gitattributes and compare files ignoring line endings ([#85](https://github.com/rubensedev/hot-start-gh/issues/85), [#98](https://github.com/rubensedev/hot-start-gh/issues/98)) ([9f7a289](https://github.com/rubensedev/hot-start-gh/commit/9f7a289d72e7e927e9797923a086f1568e9bee1a))
+* **scaffold:** write a minimal package.json when a package manager is chosen ([#77](https://github.com/rubensedev/hot-start-gh/issues/77)) ([9fb940c](https://github.com/rubensedev/hot-start-gh/commit/9fb940ce650679600ea2d3a61a18f05462bf650b))
+* **scaffold:** write a minimal package.json when a package manager is chosen ([#77](https://github.com/rubensedev/hot-start-gh/issues/77)) ([0be7e55](https://github.com/rubensedev/hot-start-gh/commit/0be7e559d33532d15dbc2298e093e5110cbef345))
+* **upgrade:** refuse an older CLI and add --accept and --forget ([#94](https://github.com/rubensedev/hot-start-gh/issues/94), [#96](https://github.com/rubensedev/hot-start-gh/issues/96)) ([705b8e1](https://github.com/rubensedev/hot-start-gh/commit/705b8e155e3f4525cce396dad1339e60367a3e50))
+* **upgrade:** refuse an older CLI and add --accept and --forget ([#94](https://github.com/rubensedev/hot-start-gh/issues/94)) ([1df9061](https://github.com/rubensedev/hot-start-gh/commit/1df906117dd045ef16c3100463df651ae19ce704))
+* Windows quoting for gh arguments and the PROJECT_TOKEN scopes ([#123](https://github.com/rubensedev/hot-start-gh/issues/123), [#125](https://github.com/rubensedev/hot-start-gh/issues/125)) ([#127](https://github.com/rubensedev/hot-start-gh/issues/127)) ([ebba685](https://github.com/rubensedev/hot-start-gh/commit/ebba685256ef69e9599938a23f77c007922e93ff))
+
+
+### Documentation
+
+* **branches:** say that repository admins can bypass the protection ([#117](https://github.com/rubensedev/hot-start-gh/issues/117)) ([#118](https://github.com/rubensedev/hot-start-gh/issues/118)) ([f3d2357](https://github.com/rubensedev/hot-start-gh/commit/f3d23573cb9b3d2fab36d61abd1bc4a6e872e07f))
+* **odd:** add the lote 5 task document ([#102](https://github.com/rubensedev/hot-start-gh/issues/102)) ([7ebd70f](https://github.com/rubensedev/hot-start-gh/commit/7ebd70ff9195e6b9fcefb96c90536d2028f57d92))
+* **odd:** add the lote 6 task document ([#87](https://github.com/rubensedev/hot-start-gh/issues/87)) ([5f91afc](https://github.com/rubensedev/hot-start-gh/commit/5f91afc4b0172f78434326e3079a84cd88475692))
+* **odd:** bring the line-endings task document up to date ([#98](https://github.com/rubensedev/hot-start-gh/issues/98)) ([b8a954d](https://github.com/rubensedev/hot-start-gh/commit/b8a954d9b3394e52fc24e1a0ee1810c129ac9626))
+* **odd:** record the exploration and the design for lote 6 ([#87](https://github.com/rubensedev/hot-start-gh/issues/87)) ([1deb2fa](https://github.com/rubensedev/hot-start-gh/commit/1deb2fa7ea4711f46a71c47eb4e396ef881a402b))
+* **odd:** record the exploration and the group A design for lote 4 ([#94](https://github.com/rubensedev/hot-start-gh/issues/94)) ([b714946](https://github.com/rubensedev/hot-start-gh/commit/b714946c1605277e92478edd01c4f03c25163899))
+* **odd:** record the group B design for lote 4 ([#95](https://github.com/rubensedev/hot-start-gh/issues/95)) ([9df04f3](https://github.com/rubensedev/hot-start-gh/commit/9df04f3c90243e9cece5bbef3198daf14a6cbf19))
+* **odd:** record the lote 5 results and the real e2e runs ([#89](https://github.com/rubensedev/hot-start-gh/issues/89)) ([dd3df1c](https://github.com/rubensedev/hot-start-gh/commit/dd3df1ca6228db6b9536b8cc0e9434842d6ac475))
+* **odd:** record the lote 6 results and the three stacked PRs ([#100](https://github.com/rubensedev/hot-start-gh/issues/100)) ([8a6094c](https://github.com/rubensedev/hot-start-gh/commit/8a6094c0aeb7f913c0b4344b1c5065fbfcd2896e))
+* **readme:** remove the npm name notice [no-issue] ([#121](https://github.com/rubensedev/hot-start-gh/issues/121)) ([966fd17](https://github.com/rubensedev/hot-start-gh/commit/966fd1706fb3352ce9617413b164d6ad14994fbd))
+
+
+### Chores
+
+* **dogfood:** regenerate the repository from its own generator [no-issue] ([c6ae1f0](https://github.com/rubensedev/hot-start-gh/commit/c6ae1f022ea57c93f8d8fe316da3e4ebe1c374bf))
+* merge develop into fix/78-gh-api-input ([b542568](https://github.com/rubensedev/hot-start-gh/commit/b5425683f50a2e3baf529bc373f787f9729e82c5))
+* merge develop into fix/79-sync-only-on-404 ([#79](https://github.com/rubensedev/hot-start-gh/issues/79)) ([9c23ee3](https://github.com/rubensedev/hot-start-gh/commit/9c23ee3c78ca020a7ef15f0564d0afec62d5ac54))
+* merge develop into fix/82-plan-limit-message ([#82](https://github.com/rubensedev/hot-start-gh/issues/82)) ([10df935](https://github.com/rubensedev/hot-start-gh/commit/10df935201e12e012f41abf2b0d9215e28a55b36))
+* merge fix/83-102-89-tools into fix/102-83-89-76-process ([#76](https://github.com/rubensedev/hot-start-gh/issues/76)) ([cd4891e](https://github.com/rubensedev/hot-start-gh/commit/cd4891e296b2cbca6a00f834eca1a998e7560468))
+* release train [no-issue] ([fc35e0b](https://github.com/rubensedev/hot-start-gh/commit/fc35e0bc6f79e2d92e52c3034f869cadce92c543))
+* sync main into develop after v0.5.0 ([7dbd393](https://github.com/rubensedev/hot-start-gh/commit/7dbd3931a39e3d1b72e7d52d44135434b4abe184))
+
 ## [0.5.0](https://github.com/rubensedev/hot-start-gh/compare/v0.4.1...v0.5.0) (2026-12-07)
 
 
