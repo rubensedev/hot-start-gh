@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 const CLOSING_KEYWORD =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#(\d+)\b/gi;
 
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;

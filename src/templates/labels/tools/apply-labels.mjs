@@ -97,7 +97,7 @@ const NOT_FOUND = /not found|HTTP 404/i;
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space — a label description, a project title — arrives as several
 // arguments and `gh` answers with its usage text instead of doing the work.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;

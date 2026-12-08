@@ -936,3 +936,41 @@ test('setup-actions says RELEASE_TOKEN is set, or that it could not be read', as
     assert.match(unreadable.text(), /release token: could not be read/);
   });
 });
+
+// A user-supplied value such as an autolink template (`.../browse/<num>`) goes through
+// cmd.exe on Windows, where `<`, `>`, `&`, `|` and `^` are operators unless quoted (#123).
+const GH_TOOLS = [
+  'tools/setup-autolinks.mjs',
+  'tools/setup-branches.mjs',
+  'tools/apply-labels.mjs',
+  'tools/approve-issue.mjs',
+  'tools/check-issues.mjs',
+  'tools/link-pull-requests.mjs',
+  'tools/setup-project.mjs',
+  'tools/setup-actions.mjs',
+];
+
+test('every gh-calling tool quotes an argument holding a cmd.exe operator', () => {
+  for (const relPath of GH_TOOLS) {
+    const source = generatedTool(relPath);
+    const declared = source.match(/const NEEDS_QUOTING = (\/.*\/);/);
+    assert.ok(declared, `${relPath} declares NEEDS_QUOTING`);
+    const pattern = new RegExp(declared[1].slice(1, -1));
+    for (const value of ['url_template=https://t.example.com/browse/<num>', 'a&b', 'a|b', 'a>b', 'a^b', 'two words', 'plain']) {
+      const quoted = /[\s"&|<>^()]/.test(value);
+      assert.equal(pattern.test(value), quoted, `${relPath} treats ${value} ${quoted ? 'as needing quotes' : 'as plain'}`);
+    }
+  }
+});
+
+test('a gh argument with <num> reaches the shell inside double quotes on Windows', async () => {
+  if (process.platform !== 'win32') return;
+  await withToolModule('tools/setup-branches.mjs', (tool) => {
+    const seen = [];
+    tool.gh(['api', '-f', 'url_template=https://t.example.com/browse/<num>'], null, (command, args) => {
+      seen.push(args);
+      return { status: 0, stdout: '{}', stderr: '' };
+    });
+    assert.ok(seen[0].includes('"url_template=https://t.example.com/browse/<num>"'), JSON.stringify(seen[0]));
+  });
+});

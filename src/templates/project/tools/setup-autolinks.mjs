@@ -55,7 +55,7 @@ function parseArgs(argv, out, err) {
 // On Windows the arguments are joined into one command line, so an argument
 // carrying a space or a quote would arrive split. The URL template rarely has
 // one, but the rule is the same everywhere: quote what needs quoting.
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;

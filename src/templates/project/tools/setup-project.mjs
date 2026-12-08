@@ -63,7 +63,7 @@ function parseArgs(argv, out, err) {
   return { options, code: null };
 }
 
-const NEEDS_QUOTING = /[\s"]/;
+const NEEDS_QUOTING = /[\s"&|<>^()]/;
 
 function windowsSafe(args) {
   if (process.platform !== 'win32') return args;
