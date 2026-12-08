@@ -229,7 +229,9 @@ test('detection also feeds the questionnaire defaults', async () => {
       return current;
     };
     const result = await runConfigure({ args: [target], flags: {}, baseVersion: VERSION, out: silent, ask });
-    assert.equal(seen.testCommand, 'npm test');
+    // Detected commands are used without being asked (#126).
+    assert.equal('testCommand' in seen, false, 'the test command is not asked');
+    assert.equal(result.answers.testCommand, 'npm test');
     assert.equal(result.answers.lintCommand, 'npm run lint');
   });
 });

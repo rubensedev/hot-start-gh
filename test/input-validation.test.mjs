@@ -331,3 +331,58 @@ test('#92: configure and upgrade say "invalid answers" too', async () => {
     assert.match(upgrade.stderr, /invalid answers:\n\s+defaultBranch: /);
   });
 });
+
+test('#126: a select answer outside its choices is refused and asked again, keeping earlier answers', async () => {
+  const lines = [];
+  const replies = ['nub', 'pnpm'];
+  const real = createAsker(async () => replies.shift() ?? '');
+  const asked = [];
+  const answers = await askAnswers({
+    given: { name: 'demo' },
+    report: (message) => lines.push(message),
+    ask: (question, current, problem) => {
+      asked.push(question.id);
+      if (question.id === 'defaultBranch') return Promise.resolve('trunk');
+      return question.id === 'packageManager' ? real(question, current, problem) : Promise.resolve(current);
+    },
+  });
+  assert.equal(answers.packageManager, 'pnpm');
+  assert.equal(answers.defaultBranch, 'trunk', 'the answer before the slip survives');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^packageManager: "nub" is not one of npm, pnpm, yarn, none/);
+  assert.equal(asked.filter((id) => id === 'packageManager').length, 2);
+});
+
+test('#126: a text answer that fails its rule is asked again on the spot', async () => {
+  const replies = ['bad branch name', 'main'];
+  const lines = [];
+  const answers = await askAnswers({
+    given: { name: 'demo' },
+    report: (message) => lines.push(message),
+    ask: async (question, current) => (question.id === 'defaultBranch' ? replies.shift() : current),
+  });
+  assert.equal(answers.defaultBranch, 'main');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^defaultBranch: /);
+});
+
+test('#126: five refused answers in a row stop the run naming the question', async () => {
+  await assert.rejects(
+    () => askAnswers({ given: { name: 'demo' }, ask: async (question, current) => (question.id === 'packageManager' ? 'nub' : current) }),
+    /packageManager: .*gave up after 5 attempts/,
+  );
+});
+
+test('#126: the questionnaire no longer asks for the test, lint and build commands, but their flags still work', async () => {
+  const asked = [];
+  const answers = await askAnswers({
+    given: { name: 'demo', testCommand: 'node --test' },
+    ask: async (question, current) => {
+      asked.push(question.id);
+      return current;
+    },
+  });
+  for (const id of ['testCommand', 'lintCommand', 'buildCommand']) assert.equal(asked.includes(id), false, id);
+  assert.equal(answers.testCommand, 'node --test');
+  assert.equal(answers.lintCommand, '');
+});

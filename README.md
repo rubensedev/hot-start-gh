@@ -41,7 +41,7 @@ The questionnaire re-asks a list answer (`priorityLevels`, `impactLevels`) that 
 
 It refuses to write into a directory that already has files unless you pass `--force`; `--print` never refuses, because it writes nothing. It never runs `git init` on its own; `--init-git` does that plus the hook setup.
 
-A fresh scaffold writes only a minimal `package.json` (name, version, `private`, `type`) when a package manager is chosen, and defines no scripts, so a command that names a package-manager script — `npm test`, `pnpm run lint` — is refused with a message instead of becoming a red pipeline on the first push. Answer the command itself (`--test-command "node --test"`) or leave it empty; adopting a project that already has a `package.json` with `configure` accepts them, because there the script exists.
+A fresh scaffold writes only a minimal `package.json` (name, version, `private`, `type`) when a package manager is chosen, and defines no scripts, so a command that names a package-manager script — `npm test`, `pnpm run lint` — is refused with a message instead of becoming a red pipeline on the first push. Pass the command itself (`--test-command "node --test"`; the questionnaire does not ask for it) or leave it empty; adopting a project that already has a `package.json` with `configure` accepts them, because there the script exists.
 
 ### `configure [dir]`
 
