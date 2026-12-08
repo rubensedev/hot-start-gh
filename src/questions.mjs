@@ -212,6 +212,10 @@ export const QUESTIONS = [
     flag: 'test-command',
     type: 'text',
     prompt: 'Command that runs the tests (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   {
@@ -219,6 +223,10 @@ export const QUESTIONS = [
     flag: 'lint-command',
     type: 'text',
     prompt: 'Command that lints (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   {
@@ -226,6 +234,10 @@ export const QUESTIONS = [
     flag: 'build-command',
     type: 'text',
     prompt: 'Command that builds (empty to skip)',
+    // Not asked (#126): free text with no hint of what is valid, and empty is the
+    // usual answer. The flag and the config key stay; `configure` detects the
+    // project's own scripts.
+    ask: false,
     default: '',
   },
   // The layers come before the questions that depend on them: asking for a
@@ -376,15 +388,38 @@ export function resolveDefaults(answers = {}) {
 export const MAX_ATTEMPTS = 5;
 
 /**
- * Ask one question. A list answer is validated as it is entered and asked
- * again with the reason, so a slip does not discard the answers before it.
+ * What is wrong with one typed answer, or null. The same rules validateAnswers
+ * applies at the end, applied here while the person is still at the prompt
+ * (#126): an empty answer is left to the defaults, except the project name.
+ */
+function answerProblem(question, value, resolved) {
+  if (typeof value !== 'string') return null;
+  if (value === '') return question.id === 'name' ? 'a project name is required' : null;
+  if (question.type === 'select' && !question.choices.includes(value)) {
+    return `"${value}" is not one of ${question.choices.join(', ')}`;
+  }
+  return typeof question.validate === 'function' ? question.validate(value, resolved) : null;
+}
+
+/**
+ * Ask one question. A refused answer is reported with its reason and asked
+ * again, so a slip never discards the answers before it, and nothing typed here
+ * can fail the run at the very end.
  */
 async function askOne({ question, current, ask, resolved, report }) {
   let problem = null;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const value = await ask(question, current, problem);
-    if (!question.list || value === undefined) return value;
-    problem = question.validate(value, resolved);
+    let value;
+    try {
+      value = await ask(question, current, problem);
+      problem = value === undefined ? null : answerProblem(question, value, resolved);
+    } catch (error) {
+      // The asker refuses a select outside its choices with an ArgError that
+      // already names the question; anything else is a real failure.
+      // By name: args.mjs imports this module, so the class cannot be imported here.
+      if (error?.name !== 'ArgError') throw error;
+      problem = error.message.replace(`${question.id}: `, '');
+    }
     if (problem === null) return value;
     if (attempt < MAX_ATTEMPTS && typeof report === 'function') report(`${question.id}: ${problem}`);
   }
@@ -418,7 +453,8 @@ export async function askAnswers({ given = {}, defaults = {}, ask, report = null
         // value is kept only while it still fits them.
         const stored = defaults[question.id];
         const keep = stored !== undefined && stored !== '' && question.validate?.(String(stored), resolved) == null;
-        resolved[question.id] = keep ? stored : question.default(resolved);
+        const derived = typeof question.default === 'function' ? question.default(resolved) : question.default;
+        resolved[question.id] = keep ? stored : derived;
         continue;
       }
       const current = question.layer ? resolved.layers[question.layer] : resolved[question.id];
