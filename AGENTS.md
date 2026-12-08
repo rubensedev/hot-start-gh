@@ -33,6 +33,12 @@ Never approve on your own initiative: not after a merged pull request, not
 because the issue looks small, not because your plan says so. If nobody said
 anything, the issue stays `status:needs-triage` and you ask.
 
+## Creating issues
+
+Every `gh issue create` carries `--label` for exactly one `type:*`, one `priority:*` and one `impact:*`, chosen by whoever opens the issue. `status:needs-triage` is the only label the automation adds; nothing applies a priority or an impact for you.
+
+`node tools/check-issues.mjs` reports open issues that skipped the rule. It only reports: it applies no label and fails no check.
+
 ## Knowledge
 
 Durable facts live in owned documents under `docs/`, never in scattered comments or chat history. A new document is registered in the router in the same change, and `node tools/check-docs.mjs` enforces it.
