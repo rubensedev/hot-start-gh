@@ -199,3 +199,19 @@ test('--accept and --forget never write the legacy layer keys back', async () =>
     assert.deepEqual(layerKeys(JSON.parse(await read(target)).answers), []);
   });
 });
+
+test('a migration keeps answers.layers when a legacy layer:* copy disagrees with it', async () => {
+  await withTempDir(async (dir) => {
+    const target = await scaffold(dir);
+    const manifest = JSON.parse(await read(target));
+    manifest.answers.layers.ci = false;
+    manifest.answers['layer:ci'] = true;
+    await writeFile(join(target, 'hot-start-gh.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+
+    await runUpgrade({ args: [target], flags: { apply: true }, baseVersion: VERSION, out: silent });
+
+    const { answers } = JSON.parse(await read(target));
+    assert.equal(answers.layers.ci, false, 'the structured answer is the source of truth');
+    assert.deepEqual(layerKeys(answers), []);
+  });
+});
